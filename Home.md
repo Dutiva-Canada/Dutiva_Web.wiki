@@ -34,7 +34,7 @@ The following files were used as context for generating this wiki page:
 
 Dutiva is a bilingual (English / French Canadian) HR compliance SaaS product built by **Dutiva Canada Inc.**, a federally incorporated Canadian company based in Ottawa. The platform helps Canadian employers manage HR compliance — documents, deadlines, and workplace decisions — with practical, AI-assisted guidance covering Ontario (ESA 2000), Québec (LNT), and federally regulated workplaces (Canada Labour Code Part III).
 
-The codebase implements two surfaces — a public marketing site at `dutiva.ca` and a product workspace at `/app/*` — in a single React 19 monolith deployed on Vercel, with Supabase as the backend.
+The codebase implements three surfaces — a public marketing site at `dutiva.ca`, a **public read-only demo** at `/demo` (and `/fr/demo`), and the signed-in product workspace at `/app/*` — in a single React 19 monolith deployed on Vercel, with Supabase as the backend.
 
 Sources: [README.md:1-7](), [docs/CANONICAL_FACTS.md:1-55]()
 
@@ -64,11 +64,11 @@ Sources: [package.json:1-50](), [CONVENTIONS.md:8-13](), [vite.config.ts:1-30]()
 
 ---
 
-## Two-Surface Architecture
+## Three-Surface Architecture
 
-The application is split into two surfaces that share a codebase but are architecturally distinct in routing, rendering, i18n strategy, and code splitting.
+The application is split into three surfaces that share a codebase but differ in routing, rendering, i18n strategy, and access control.
 
-**Two-surface route architecture**
+**Three-surface route architecture**
 
 ```mermaid
 graph LR
@@ -76,36 +76,45 @@ graph LR
         EN_ROUTES["PublicShell lang=en"]
         FR_ROUTES["PublicShell lang=fr"]
         EN_ROUTES --- LP["LandingPage /"]
-        EN_ROUTES --- ABOUT["AboutPage /about"]
-        EN_ROUTES --- PRICING["PricingShell /pricing"]
-        EN_ROUTES --- LEGAL["LegalHubPage /legal"]
-        EN_ROUTES --- MORE_EN["... 14 static routes"]
+        EN_ROUTES --- MORE_EN["... changelog, pricing, legal, guides"]
         FR_ROUTES --- LP_FR["LandingPage /fr"]
-        FR_ROUTES --- ABOUT_FR["AboutPage /fr/a-propos"]
         FR_ROUTES --- MORE_FR["... localized slugs"]
+    end
+
+    subgraph DemoSurface["Public Demo (/demo, /fr/demo)"]
+        DEMO_ROOT["PublicDemoWorkspace"]
+        DEMO_ROOT --- DEMO_HOME["HomeView /demo/home"]
+        DEMO_ROOT --- DEMO_ADV["AdvisorView /demo/advisor"]
+        DEMO_ROOT --- DEMO_DOCS["DocumentsLayout /demo/documents/*"]
+        DEMO_ROOT --- DEMO_TOUR["DemoTourRail + PublicDemoBanner"]
     end
 
     subgraph WorkspaceSurface["Workspace Surface (/app/*)"]
         APP_ENTRY["AppWelcome /app/welcome"]
-        AUTH_CONFIRM["AppAuthConfirm /app/auth/confirm"]
         WORKSPACE["Workspace → AppShell"]
         WORKSPACE --- HOME["HomeView /app/home"]
-        WORKSPACE --- ADVISOR["AdvisorView /app/advisor"]
-        WORKSPACE --- DOCS["DocumentsLayout /app/documents/*"]
-        WORKSPACE --- EMP["EmployeesView /app/employees"]
         WORKSPACE --- MORE_APP["... 15+ view routes"]
     end
 
-    MarketingSurface -. "code-split boundary" .-> WorkspaceSurface
+    MarketingSurface -. "code-split boundary" .-> DemoSurface
+    DemoSurface -. "code-split boundary" .-> WorkspaceSurface
 ```
 
-Sources: [src/app/routes.tsx:1-120](), [src/app/appViews.tsx:1-30]()
+Sources: [src/app/routes.tsx:198-227](), [src/app/appSurface.tsx:77-91](), [src/app/appViews.tsx:1-30]()
 
 ### Marketing surface
 
 Public pages are bilingual via URL prefix — English at unprefixed paths (`/about`), French under `/fr` with localized slugs (`/fr/a-propos`). Language is forced by `ForcedLangProvider` wrapping each locale tree. All 14 static routes plus legal docs, help articles, and editorial articles are registered in the SEO route registry at `src/seo/routes.ts`. Pages are prerendered to static HTML at build time by `scripts/prerender.mjs` and indexed by search engines.
 
-Sources: [src/seo/routes.ts:1-50](), [src/app/routes.tsx:55-95](), [CONVENTIONS.md:42-61]()
+Sources: [src/seo/routes.ts:1-50](), [src/app/routes.tsx:80-111](), [CONVENTIONS.md:42-61]()
+
+### Public demo surface
+
+The read-only demo at `/demo` (English) and `/fr/demo` (French) reuses the same `AppShell` and Northgate Logistics fixtures as demo mode, without sign-in. `PublicDemoProvider` sets `isPublicDemo` and `readOnly`; `WorkspaceModeProvider` forces demo mode on this surface. Language is URL-scoped via `ForcedWorkspaceLangProvider`, which loads the **workspace** message catalogue (not marketing-only keys) so doclib and Advisor strings resolve.
+
+The shell adds `PublicDemoBanner` (sample data, read-only) and `DemoTourRail` (five guided stops: Home, Advisor, Document Studio, Workflows, Cases). Landing-page mini-simulations link into `/demo/advisor` and related routes. Subpaths rewrite to `app.html` on Vercel; `/demo` and `/fr/demo` index pages are prerendered for SEO (`demoWorkspace` route).
+
+Sources: [src/app/appSurface.tsx:77-91](), [src/i18n/ForcedWorkspaceLangProvider.tsx:1-52](), [src/features/app/demo/DemoTourRail.tsx:1-73](), [vercel.json](), [src/seo/routes.ts:285-288]()
 
 ### Workspace surface
 
@@ -211,7 +220,7 @@ The platform is in **beta**. Key operational facts, enforced by CI:
 | Fact | Value | Source of Truth |
 |------|-------|-----------------|
 | Beta capacity | **15** individuals/organizations | `BETA_COHORT_LIMIT` in `src/config/beta.ts` |
-| Paid plans | Shown but **not sold** | `PAID_PLANS_DISABLED_DURING_BETA = true` in `src/config/plans.ts` |
+| Paid plans | **Open** — support membership; free cohort of **15** remains waitlisted | `PAID_PLANS_DISABLED_DURING_BETA = false` in `src/config/plans.ts` |
 | Plan tiers | Free · Starter $24 · Growth $49 · Pro $99 CAD/mo | `PLANS` array in `src/config/plans.ts` |
 | Annual billing | 10 of 12 months charged | `ANNUAL_MONTHS_BILLED = 10` |
 | Jurisdictions | 3 — ON, QC, FED | `MONITORING_COVERAGE` in `monitoringCoverage.ts` |

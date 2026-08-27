@@ -26,33 +26,28 @@ The following files were used as context for generating this wiki page:
 
 
 
-The Dutiva application uses a **two-surface route architecture** that cleanly separates the public marketing website from the authenticated app workspace. Each surface has its own language strategy, rendering model, SEO posture, and code-splitting boundary. The route system is built on React Router v6 with `RouteObject[]` arrays, and every view is lazily loaded via `React.lazy()`.
+The Dutiva application uses a **three-surface route architecture** that separates the public marketing website, the public read-only demo, and the authenticated app workspace. Each surface has its own language strategy, rendering model, SEO posture, and code-splitting boundary. The route system is built on React Router v6 with `RouteObject[]` arrays, and every view is lazily loaded via `React.lazy()`.
 
-## Two-Surface Architecture Overview
+## Three-Surface Architecture Overview
 
-**High-level route map for the two surfaces:**
+**High-level route map:**
 
 ```mermaid
 graph TD
     Root["routes (RouteObject[])"] --> ErrBoundary["Outlet + RouteErrorPage"]
     ErrBoundary --> PublicEN["publicRoutes('en')"]
     ErrBoundary --> PublicFR["publicRoutes('fr')"]
+    ErrBoundary --> DemoEN["/demo — PublicDemoWorkspace"]
+    ErrBoundary --> DemoFR["/fr/demo — PublicDemoWorkspace"]
     ErrBoundary --> Welcome["/app/welcome — AppWelcome"]
-    ErrBoundary --> AuthConfirm["/app/auth/confirm — AppAuthConfirm"]
     ErrBoundary --> AppRoot["/app — Workspace"]
     ErrBoundary --> NotFound["* — NotFoundRoute"]
 
-    PublicEN --> PubShellEN["PublicShell lang=en"]
-    PublicFR --> PubShellFR["PublicShell lang=fr"]
-    PubShellEN --> LandingEN["LandingPage"]
-    PubShellEN --> AboutEN["AboutPage"]
-    PubShellEN --> MoreEN["... 15 more routes"]
-    PubShellFR --> LandingFR["LandingPage"]
-    PubShellFR --> MoreFR["... 15 more routes"]
+    DemoEN --> DemoShell["AppShell + demoViewRoutes"]
+    DemoFR --> DemoShellFR["AppShell + frDemoViewRoutes"]
 
     AppRoot --> AppShell["RequireAdminSession > AppShell"]
     AppShell --> HomeView["home — HomeView"]
-    AppShell --> AdvisorView["advisor — AdvisorView"]
     AppShell --> MoreViews["... 25+ workspace routes"]
 ```
 

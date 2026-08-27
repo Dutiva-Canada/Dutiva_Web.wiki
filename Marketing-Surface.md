@@ -29,7 +29,9 @@ The following files were used as context for generating this wiki page:
 
 
 
-The **marketing surface** is the public-facing half of Dutiva's two-surface architecture — every page a visitor sees before signing in. It is fully bilingual (EN/FR), prerendered for SEO, and code-split so that workspace modules never leak into the marketing critical path. The surface spans the landing page, pricing, beta signup, an editorial content layer (blog + guides), 26 legal/trust policy documents, a help centre, and supporting pages such as FAQ, About, Contact, and Status.
+The **marketing surface** is the public-facing half of Dutiva's architecture — every page a visitor sees before signing in or opening the demo. It is fully bilingual (EN/FR), prerendered for SEO, and code-split so that workspace modules never leak into the marketing critical path. The surface spans the landing page, pricing, beta signup, changelog, an editorial content layer (blog + guides), 26 legal/trust policy documents, a help centre, competitor comparison pages, and supporting pages such as FAQ, About, Contact, and Status.
+
+Visitors can also open the **public demo** at `/demo` (see [Home — Public demo surface](#public-demo-surface)) without creating an account.
 
 All marketing pages share a common layout shell (`MarketingPageShell`) wrapping the shared `Header` and `Footer` inside a `ForcedLangProvider` that derives the active language from the URL rather than user preference.
 
@@ -79,11 +81,11 @@ Sources: [src/app/routes.tsx:71-99]()
 
 ## Landing Page, Pricing & Beta Signup
 
-The `LandingPage` component composes 12 sections in a fixed sequence that mirrors the original design prototype: `Hero` → `TrustStrip` → `HowItWorks` → `Workflows` → `Product` → `Modules` → `WhyDutiva` → `Coverage` → `Pricing` → `Guides` → `BetaSignup` → `Footer`. The hero embeds a static `AdvisorDemo` mock of the real AI Advisor chat interface, and every section's copy comes from the `landing` i18n message module via the `useLanding()` hook.
+The `LandingPage` component composes sections in a fixed sequence: `Hero` → `TrustStrip` → `HowItWorks` → `Workflows` → `Product` → `Modules` → `WhyDutiva` → `Coverage` → `Pricing` → `Guides` → `BetaSignup` → `Footer`. The hero embeds a static `AdvisorDemo` mock with links into `/demo/advisor`; `DocumentStudioDemo` and other mini-simulations route into the public demo workspace. Copy comes from the `landing` i18n message module via `useLanding()`.
 
 Sources: [src/features/marketing/LandingPage.tsx:25-47](), [src/features/marketing/useLanding.ts:27-32]()
 
-The **pricing tiers** (Free/$0, Starter/$24, Growth/$49, Pro/$99 — all CAD/month) are defined in `src/config/plans.ts` as a `PLANS` array of `PlanDefinition` objects. During the current beta period, `PAID_PLANS_DISABLED_DURING_BETA = true` disables all paid plan checkout; the `isPurchasable()` function gates this. The standalone `/pricing` page (`PricingPage`) adds a full comparison table from `PLAN_COMPARISON` and a billing-period toggle (monthly / annual), but checkout invocation is currently inactive.
+The **pricing tiers** (Free/$0, Starter/$24, Growth/$49, Pro/$99 — all CAD/month) are defined in `src/config/plans.ts`. Paid plans are **open** (`PAID_PLANS_DISABLED_DURING_BETA = false`); paying skips the beta waitlist and includes founder-led support. A free cohort of **15** seats remains waitlisted via `create-beta-signup`. The standalone `/pricing` page adds a full comparison table and billing-period toggle.
 
 Sources: [src/config/plans.ts:28-66](), [src/config/plans.ts:79-84](), [src/features/marketing/sections/Pricing.tsx:25-27]()
 
@@ -201,12 +203,12 @@ Sources: [src/features/marketing/LandingPage.tsx:1-17](), [src/config/plans.ts:1
 
 ## Beta-Period Operational State
 
-The marketing surface currently operates under beta constraints documented in `docs/BILLING_BETA_AUDIT.md`:
+As of August 2026:
 
-- **Paid plans are disabled** — `PAID_PLANS_DISABLED_DURING_BETA = true` in `src/config/plans.ts` renders paid tiers with a "coming soon" badge and disables checkout buttons via `isPurchasable()`.
-- **Beta cohort is capped at 15** — `BETA_COHORT_LIMIT` in `src/config/beta.ts` (synced to the edge function and migration `0067_beta_cohort_capacity.sql`; drift is caught by `canonicalFacts.test.ts`).
-- **Stripe checkout functions** (`create-checkout-session`, `create-portal-session`) exist in the codebase but require Stripe secrets to be configured before they can complete a payment.
+- **Paid plans are open** — checkout is live for admitted accounts; the free beta cohort of **15** remains waitlisted.
+- **Public demo** — `/demo` and `/fr/demo` offer a read-only Northgate preview with a guided tour; no sign-in required.
+- **Changelog** — `/changelog` lists dated product updates (`src/features/marketing/changelog/changelogEntries.ts`).
 
-Sources: [src/config/plans.ts:78-84](), [src/config/beta.ts:1-19](), [docs/BILLING_BETA_AUDIT.md:1-12]()
+Sources: [src/config/plans.ts:72-84](), [src/config/beta.ts:1-19](), [src/app/appSurface.tsx:77-91](), [docs/CANONICAL_FACTS.md:47-48]()
 
 ---

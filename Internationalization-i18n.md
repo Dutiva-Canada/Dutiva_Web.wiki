@@ -41,6 +41,7 @@ graph TD
     subgraph Providers["Providers"]
         LangProvider["LangProvider\n(workspace /app…)"]
         ForcedLangProvider["ForcedLangProvider\n(marketing /fr…)"]
+        ForcedWorkspaceLangProvider["ForcedWorkspaceLangProvider\n(public demo /demo…)"]
     end
 
     subgraph Context["context.ts"]
@@ -62,10 +63,12 @@ graph TD
     defineMessages --> Catalogue
     workspace --> LangProvider
     marketing --> ForcedLangProvider
+    workspace --> ForcedWorkspaceLangProvider
     shared --> workspace
     shared --> marketing
     LangProvider --> useI18n
     ForcedLangProvider --> useI18n
+    ForcedWorkspaceLangProvider --> useI18n
     Catalogue --> Guards
 end
 ```
@@ -84,18 +87,19 @@ The context hook `useI18n()` returns five members: `lang` (current language), `s
 
 For details, see [Core i18n Types & Providers](#8.1).
 
-## Two-Provider Architecture
+## Three-Provider Architecture
 
-The system uses two separate providers to serve two surfaces with different language-selection semantics:
+The system uses three providers for three surfaces with different language-selection semantics:
 
 | Provider | Surface | Language Source | Persistence | Message Catalogue |
 |---|---|---|---|---|
 | `LangProvider` | Workspace (`/app…`) | `dutiva-lang` localStorage key | User preference, toggles in-place | `workspaceMessages` (29 + 4 shared modules) |
 | `ForcedLangProvider` | Marketing (public pages) | URL path (`/fr/…` prefix) | URL is source of truth | `marketingMessages` (10 + 4 shared modules) |
+| `ForcedWorkspaceLangProvider` | Public demo (`/demo`, `/fr/demo`) | URL path (`/fr/demo` → French) | URL is source of truth | `workspaceMessages` (same as `/app`) |
 
-`LangProvider` reads the persisted preference via `readLang()` and allows the user to switch language at will. `ForcedLangProvider` derives language from the URL — `/fr/…` paths are French, everything else is English — so a shared link always renders in the intended language for both visitors and crawlers. Both providers set the `<html lang>` attribute to the BCP 47 tag (`en-CA` or `fr-CA`) via the `HTML_LANG` map.
+`LangProvider` reads the persisted preference via `readLang()` and allows the user to switch language at will. Both forced providers derive language from the URL so shared links render consistently for visitors and crawlers. The public demo uses the **workspace** catalogue — not marketing — so doclib, Advisor, and shell keys resolve on `/demo`.
 
-[src/i18n/LangProvider.tsx:26-44](), [src/i18n/ForcedLangProvider.tsx:22-57](), [src/i18n/lang.ts:9-10]()
+[src/i18n/LangProvider.tsx:26-44](), [src/i18n/ForcedLangProvider.tsx:22-57](), [src/i18n/ForcedWorkspaceLangProvider.tsx:1-52](), [src/i18n/lang.ts:9-10]()
 
 Both providers delegate context assembly to `buildLangContextValue()`, which accepts the message catalogue as a parameter. This factory includes graceful degradation: if a key is missing from the current surface's catalogue (a scope violation), it logs an error and returns the raw key rather than crashing the page.
 

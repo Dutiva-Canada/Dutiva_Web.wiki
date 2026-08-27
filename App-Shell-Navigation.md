@@ -40,7 +40,9 @@ The following files were used as context for generating this wiki page:
 
 
 
-The workspace UI is enclosed in `AppShell`, a responsive layout component that coordinates a sidebar, topbar, mobile navigation, context banners, and global overlays. Every `/app/*` route renders inside this frame. The shell adapts across three breakpoints and persists user layout preferences to `localStorage`.
+The workspace UI is enclosed in `AppShell`, a responsive layout component that coordinates a sidebar, topbar, mobile navigation, context banners, and global overlays. Every `/app/*` and `/demo/*` route renders inside this frame. On the public demo, `PublicDemoBanner` and `DemoTourRail` render above the main flex area; the sidebar defaults to compact width.
+
+The shell adapts across three breakpoints and persists user layout preferences to `localStorage`.
 
 ## Architecture Overview
 
