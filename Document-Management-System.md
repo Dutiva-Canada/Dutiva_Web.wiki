@@ -130,13 +130,19 @@ Sources: [src/features/app/documents/catalogue.ts:1-25](), [src/features/app/doc
 The template engine in `engine.ts` is a pure-function library handling four concerns:
 
 1. **Conditional clauses** — `resolveBlocks()` filters a template's `preview` blocks through `gatePasses()`, evaluating `ClauseGate` conditions for jurisdiction, headcount, union status, and wizard answers.
-2. **Merge fields** — `computedTokens()` provides `org`, `today`, `jurisdiction`, `statute`; `answerLabels()` resolves select-option answers to localized labels; `mergeSegments()` splits block text into filled/unfilled segments for live-preview styling.
+2. **Merge fields** — `computedTokens()` provides `org`, `today`, `jurisdiction`, `statute`; `answerLabels()` resolves select-option answers to localized labels; `mergeSegments()` splits block text into filled/unfilled segments for live-preview styling; `splitProseParagraphs()` splits clause/para body text on blank lines (then single newlines when not bullet lists) so `DocPaper` and plain-text export render spaced paragraphs.
 3. **Applicability engine** — `applicability()` evaluates a template against an `OrgProfile` (headcount, union, sector) to produce a verdict: required, applies, below threshold, or union-gated.
 4. **Role/action gating** — `docActionsFor()` computes which actions (edit, approve, send_for_signature, export, etc.) a given `WorkspaceRole` can perform on a document in its current `DocStatus`.
 
 For details, see [Template Catalogue & Engine](#4.1).
 
-Sources: [src/features/app/documents/engine.ts:1-50](), [src/features/app/documents/engine.ts:51-120](), [src/features/app/documents/engine.ts:157-230]()
+Sources: [src/features/app/documents/engine.ts:1-50](), [src/features/app/documents/engine.ts:51-120](), [src/features/app/documents/engine.ts:157-178]()
+
+### Production repository (mobile)
+
+`RepositoryProductionView` lists persisted documents for the signed-in organization. On `≥768px` it renders the full filterable table; below `md`, the same rows appear as stacked cards via `useMdUp()` so operators can triage without horizontal scroll.
+
+Sources: [src/features/app/documents/screens/RepositoryProductionView.tsx](), [src/lib/useMediaQuery.ts]()
 
 ## State Management: DoclibProvider
 

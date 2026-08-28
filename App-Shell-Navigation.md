@@ -472,6 +472,21 @@ When the sidebar is open in drawer mode, a `keydown` listener traps Tab focus wi
 
 Sources: [src/features/app/shell/MobileNav.tsx:1-154](), [src/features/app/shell/Sidebar.tsx:128-151]()
 
+### View-level mobile sheets (<768px)
+
+Some modules hide their desktop side rails below `md` and expose them through full-screen sheets opened from a compact bar. This matches the Advisor and Memory design handoffs (`Advisor Response Experience.dc.html`, `Advisor Memory.dc.html`).
+
+| Module | Desktop rail | Mobile access | Close behaviour |
+|--------|-------------|---------------|-----------------|
+| **Advisor threads** | 248px `ThreadList` column | `ThreadListMobileAccess` bar (active title + list icon) + sheet | Select thread or tap close |
+| **Memory nav** | 252px `MemoryLayout` nav | `MemoryMobileNavAccess` bar + sheet with full `MemoryNavPanel` | Navigate or tap close |
+| **Advisor compliance** | 384px `ComplianceWorkspace` aside | Inline at `≥1024px` only; below `lg`, gold “Workspace” pill in `ChatPane` opens sheet | Sheet close button |
+| **Chat recall rail** | “What I know” aside at `≥1024px` | Pill in jurisdiction line opens sheet below `lg` | Sheet close button |
+
+Layout mode uses `useMdUp()` / `useLgUp()` from `@/lib/useMediaQuery` so only one variant mounts (important for Vitest, where both Tailwind `hidden`/`md:flex` classes would otherwise render).
+
+Sources: [src/features/app/views/advisor/ThreadList.tsx](), [src/features/app/views/memory/MemoryLayout.tsx](), [src/features/app/views/advisor/ComplianceWorkspace.tsx](), [src/features/app/views/memory/ChatRecallDemoView.tsx](), [src/lib/useMediaQuery.ts]()
+
 ## WorkspaceContextBanner
 
 `WorkspaceContextBanner` renders a gold "Advisor is using · ..." strip below the topbar when a workspace entity (employee, case, document, etc.) is pinned as the Advisor's working context.

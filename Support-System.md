@@ -154,7 +154,7 @@ Sources: [src/features/support/supportApi.ts:47-74](), [src/features/support/pub
 
 ## Operator Tools
 
-The operator dashboard is `SupportAdminView`, accessible only to `is_admin()` users. It presents a filterable ticket queue (by status, priority, category) with an open-ticket count. Ticket detail is in `SupportAdminTicket`, and all agent mutations flow through the `support-agent-action` edge function, which supports five action types:
+The operator dashboard is `SupportAdminView`, accessible only to `is_admin()` users. It presents a filterable ticket queue (by status, priority, category) with an open-ticket count. On `≥768px` the queue is a table; below `md`, tickets render as stacked cards via `useMdUp()`. Ticket detail is in `SupportAdminTicket`, and all agent mutations flow through the `support-agent-action` edge function, which supports five action types:
 
 | Action | Description |
 |---|---|

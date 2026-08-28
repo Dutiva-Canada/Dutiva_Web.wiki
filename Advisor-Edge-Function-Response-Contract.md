@@ -447,7 +447,7 @@ Sources: [src/features/app/advisor/safety/statutoryCrossCheck.ts:1-194]()
 
 ## Compliance Workspace Rendering
 
-The `ComplianceWorkspace` component renders the structured payload as a 384px right panel on desktop (full-screen sheet on mobile). [src/features/app/views/advisor/ComplianceWorkspace.tsx:43-60]()
+The `ComplianceWorkspace` component renders the structured payload as a 384px right panel at `≥1024px` (`lg`); below that breakpoint the same content opens as a full-screen sheet from the chat header pill. [src/features/app/views/advisor/ComplianceWorkspace.tsx:43-60]()
 
 ### Workspace State Kinds
 

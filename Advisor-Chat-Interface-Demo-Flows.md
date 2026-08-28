@@ -109,14 +109,16 @@ Sources: [src/features/app/views/advisor/AdvisorView.tsx:1-226](), [src/features
 
 ### ThreadList
 
-A 248px left-column `<nav>` rendering conversation groups: Pinned, Today, Previous 7 days, Older. Each thread row shows a `MessageCircle` icon, title, and a filled `Star` for pinned threads. A navy "New conversation" button sits at the top.
+On desktop/tablet (`≥768px`), a 248px left-column `<nav>` renders conversation groups: Pinned, Today, Previous 7 days, Older. Each thread row shows a `MessageCircle` icon, title, and a filled `Star` for pinned threads. A navy "New conversation" button sits at the top.
+
+Below `768px`, the column is replaced by **`ThreadListMobileAccess`**: a bar showing the active thread title (or “Conversations”) plus a full-screen sheet containing the same list, new-conversation control, and delete actions. The sheet closes on thread select.
 
 Thread sources are merged from three pools:
 1. **Fixture chats** — seeded from `chats` in `@/data` [src/features/app/views/advisor/AdvisorView.tsx:95-100]()
 2. **Session chats** — new conversations created this session [src/features/app/views/advisor/advisorSession.ts:8-16]()
 3. **Scenario threads** — six demo response-mode threads prefixed `scn-` [src/features/app/views/advisor/AdvisorView.tsx:107-112]()
 
-Sources: [src/features/app/views/advisor/ThreadList.tsx:1-96]()
+Sources: [src/features/app/views/advisor/ThreadList.tsx:1-290]()
 
 ### AdvisorHome
 
@@ -161,7 +163,7 @@ The 384px right sidebar showing the structured `AdvisorResponse` payload. It has
 
 The `ReadyState` renders sections gated by `allowedSurfaces(response)` [src/features/app/advisor/contract.ts:161-170](): response mode chip, jurisdiction card (with optional province-pick chips), dual risk meters (compliance + safety), professional review recommendation, support-mode notice, legal basis items (valid/needs-review), retrieved guidance tags, web sources with authority badges, confidence meter, quality warnings, and the five rendering-gate pills (workspace, retrieval, legal, docs, web).
 
-Below the `xl` breakpoint, it becomes a full-screen sheet toggled from the chat header [src/features/app/views/advisor/ComplianceWorkspace.tsx:184-194]().
+Below the **`lg` (1024px)** breakpoint, the aside is hidden and the same content renders as a full-screen sheet toggled from the gold “Workspace” pill in `ChatPane` [src/features/app/views/advisor/ComplianceWorkspace.tsx:200-217](), [src/features/app/views/advisor/ChatPane.tsx:180-186](). This aligns the compliance panel with the app shell’s desktop breakpoint (sidebar expanded/compact vs drawer).
 
 Sources: [src/features/app/views/advisor/ComplianceWorkspace.tsx:1-646](), [src/features/app/advisor/contract.ts:138-170]()
 

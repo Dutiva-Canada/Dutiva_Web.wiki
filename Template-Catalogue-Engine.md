@@ -343,6 +343,12 @@ Converts wizard answers from stored `option.value` keys to localized `option.lab
 
 Sources: [src/features/app/documents/engine.ts:87-117](), [src/features/app/documents/engine.test.ts:148-194]()
 
+### `splitProseParagraphs()`
+
+Splits template prose on `\n\n` first; when that yields a single chunk, splits on single newlines unless any line starts with `* ` (bullet list). Used by `DocPaper` for `'para'` and `'clause'` bodies and by `documentPlainText.ts` for export — so letter-style line breaks render as separate paragraphs without manual block splitting in template data.
+
+Sources: [src/features/app/documents/engine.ts:161-178](), [src/features/app/documents/components.tsx:166-180](), [src/features/app/documents/engine.test.ts:318-335]()
+
 ### `mergeSegments()`
 
 Splits block text on `{{token}}` boundaries into typed segments for the live-preview renderer:
@@ -602,12 +608,12 @@ Sources: [src/features/app/views/templates/TemplatesView.tsx:1-74](), [src/featu
 
 - `'title'` → centered bold display heading
 - `'meta'` → centered small metadata line
-- `'clause'` → numbered heading + paragraph body with merge-field highlighting
+- `'clause'` → numbered heading + paragraph body with merge-field highlighting (body split via `splitProseParagraphs()`)
 - `'fill'` → italic guidance prompt + ruled lines for handwritten answers
 - `'sig'` → signature-line grid
 - `'note'` → callout box (risk = red, info = accent)
 - `'ack'` → italicized acknowledgement
-- `'para'` → standard paragraph
+- `'para'` → one or more paragraphs via `splitProseParagraphs()` on the block body
 
 Merge fields are rendered via `MergeSegmentSpan`: filled tokens get an accent background, unfilled tokens get a warning background.
 

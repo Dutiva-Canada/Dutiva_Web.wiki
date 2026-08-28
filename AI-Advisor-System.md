@@ -162,13 +162,15 @@ flowchart LR
 | `AdvisorView` | `src/features/app/views/advisor/AdvisorView.tsx` | Top-level view; owns thread selection, mode dispatch, crisis intercept |
 | `AdvisorHome` | `src/features/app/views/advisor/AdvisorHome.tsx` | Empty-state: metrics, daily brief, priorities, home composer, suggestion grid |
 | `ChatPane` | `src/features/app/views/advisor/ChatPane.tsx` | Active transcript: jurisdiction pill, user/advisor turns, composer footer |
-| `ComplianceWorkspace` | `src/features/app/views/advisor/ComplianceWorkspace.tsx` | Right panel: structured payload rendering (mode, risk, jurisdiction, legal basis, retrieval, confidence) |
-| `ThreadList` | `src/features/app/views/advisor/ThreadList.tsx` | Left column: grouped threads (Pinned / Today / 7 days / Older) |
+| `ComplianceWorkspace` | `src/features/app/views/advisor/ComplianceWorkspace.tsx` | Structured payload panel (mode, risk, jurisdiction, legal basis, retrieval, confidence). Inline 384px aside at `≥1024px`; full-screen sheet below `lg` |
+| `ThreadList` | `src/features/app/views/advisor/ThreadList.tsx` | Desktop left column: grouped threads (Pinned / Today / 7 days / Older). Below `md`, replaced by `ThreadListMobileAccess` bar + sheet |
 | `AdvisorRail` | `src/features/app/rail/AdvisorRail.tsx` | 400px slide-over panel for contextual Advisor from other workspace views |
 | `useAdvisorEngine` | `src/features/app/advisor/useAdvisorEngine.ts` | Streaming lifecycle hook: thinking → streaming → done |
 | `advisorSession` | `src/features/app/views/advisor/advisorSession.ts` | Module-level session store: transcripts, extras, response state |
 
 Sources: [src/features/app/views/advisor/AdvisorView.tsx:32-63](), [src/features/app/views/advisor/AdvisorHome.tsx:17-66](), [src/features/app/views/advisor/ChatPane.tsx:35-65](), [src/features/app/views/advisor/ComplianceWorkspace.tsx:44-60](), [src/features/app/views/advisor/ThreadList.tsx:1-34](), [src/features/app/rail/AdvisorRail.tsx:14-21](), [src/features/app/advisor/useAdvisorEngine.ts:71-93](), [src/features/app/views/advisor/advisorSession.ts:46-64]()
+
+On phones, `AdvisorView` stacks vertically: mobile thread access bar, then chat. Side rails (thread list, compliance workspace) use full-screen sheets gated by `useMdUp()` / `useLgUp()` — see [App Shell & Navigation — View-level mobile sheets](#2.4).
 
 ---
 

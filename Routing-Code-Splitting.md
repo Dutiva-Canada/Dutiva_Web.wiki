@@ -53,16 +53,16 @@ graph TD
 
 Sources: [src/app/routes.tsx:133-175](), [src/app/routes.tsx:50-63](), [src/app/routes.tsx:71-99]()
 
-The two surfaces differ fundamentally:
+The three surfaces differ fundamentally:
 
-| Aspect | Public Marketing Surface | App Workspace Surface |
-|---|---|---|
-| URL prefix | `/` (EN), `/fr/…` (FR) | `/app/…` |
-| Language strategy | URL-scoped (`ForcedLangProvider`) | Preference-scoped (`LangProvider`) |
-| SEO | Indexable, prerendered, canonical URLs | `noindex`, client-rendered |
-| Auth | None | `RequireAdminSession` gate |
-| i18n provider | `ForcedLangProvider` (marketing messages only) | `LangProvider` (full message catalogue) |
-| Code chunk | Marketing lazy chunk | App lazy chunk (`appSurface.tsx`) |
+| Aspect | Marketing | Public demo | App workspace |
+|---|---|---|---|
+| URL prefix | `/` (EN), `/fr/…` (FR) | `/demo`, `/fr/demo` | `/app/…` |
+| Language strategy | URL-scoped (`ForcedLangProvider`) | URL-scoped (`ForcedWorkspaceLangProvider`) | Preference-scoped (`LangProvider`) |
+| SEO | Indexable, prerendered, canonical URLs | Demo index prerendered; subpaths `noindex` via app shell | `noindex`, client-rendered |
+| Auth | None | None (read-only) | `RequireAdminSession` gate |
+| i18n catalogue | Marketing messages only | Full workspace catalogue | Full workspace catalogue |
+| Code chunk | Marketing lazy chunk | App lazy chunk (`appSurface.tsx`) | App lazy chunk (`appSurface.tsx`) |
 
 Sources: [src/app/routes.tsx:13-15](), [src/app/appSurface.tsx:6-12](), [src/i18n/ForcedLangProvider.tsx:22-57]()
 
@@ -76,12 +76,15 @@ routes = [{ element: <Outlet />, errorElement: <RouteErrorPage />, children: rou
 
 [src/app/routes.tsx:133-142]()
 
-`routeTree()` returns four top-level branches:
+`routeTree()` returns these top-level branches:
 
 1. **`publicRoutes('en')`** — English marketing pages
 2. **`publicRoutes('fr')`** — French marketing pages with localized slugs
-3. **`/app/*`** — Three app routes (`/app/welcome`, `/app/auth/confirm`, `/app` workspace)
-4. **`*`** — Catch-all 404
+3. **`/app/welcome`**, **`/app/auth/confirm`** — Auth entry points (outside the gated shell)
+4. **`/sign/:token`**, **`/fr/sign/:token`** — External signing (no login)
+5. **`/demo`**, **`/fr/demo`** — Public read-only demo workspace
+6. **`/app`** — Authenticated workspace shell with nested view routes
+7. **`*`** — Catch-all 404
 
 [src/app/routes.tsx:144-175]()
 

@@ -95,6 +95,18 @@ Sources: [src/features/marketing/sections/BetaSignup.tsx:45-108](), [src/feature
 
 For details, see [Landing Page, Pricing & Beta Signup](#7.1).
 
+## Mobile layout (Aug 2026)
+
+Marketing pages use shared responsive utilities in `src/features/marketing/landing.css`:
+
+- **`marketing-auto-grid`** — `auto-fit` grids with `minmax(min(Npx, 100%), 1fr)` so cards never force horizontal overflow on 320px viewports
+- **Section gutters** — `px-4 sm:px-6` (or equivalent) on hero, header, demos, and page shells
+- **Cookie banner** — opaque marketing surface tokens (`surface-marketing` / `bg-bg-elevated` via `surfaces.css` overlay aliases, [#274](https://github.com/Dutiva-Canada/Dutiva_Web/pull/274)); full-width accept/decline on narrow screens; `body.consent-banner-open` bottom padding
+- **`/templates` samples** — click-to-reveal cards open a portaled, centered modal (not inline expansion); safe-area insets on the dialog; modal backdrop and panel use the same opaque marketing tokens ([#272](https://github.com/Dutiva-Canada/Dutiva_Web/pull/272)–[#273](https://github.com/Dutiva-Canada/Dutiva_Web/pull/273), [#274](https://github.com/Dutiva-Canada/Dutiva_Web/pull/274))
+- **Advisor / Document Studio demos** — truncated chips, stacked footers, hidden non-essential badges on the smallest breakpoints
+
+Sources: [src/features/marketing/landing.css](), [src/features/marketing/demos/TemplateSamplePanel.tsx](), [src/features/marketing/analytics/ConsentBanner.tsx](), [src/features/marketing/sections/Hero.tsx]()
+
 ## SEO, Prerendering & Content Marketing
 
 Every public URL is registered in the `SEO_ROUTES` array in `src/seo/routes.ts` — 14 static page entries plus dynamic generators for 26 legal documents, help articles, and editorial articles. The `Seo` component renders page-specific `<head>` metadata including title, description, canonical, hreflang alternates (en-CA/fr-CA), Open Graph tags, and a JSON-LD `@graph` (containing `Organization`, `WebSite`, `WebPage`, `BreadcrumbList`, and optionally `FAQPage` and `WebApplication` nodes).

@@ -187,7 +187,7 @@ Sources: [src/features/app/views/policies/PoliciesView.tsx:1-104](), [src/featur
 
 ### SettingsLayout
 
-`SettingsLayout` at `/app/settings` provides a tab strip with two tabs: General and Memory. It uses the same pattern as `PlanningLayout` — `<Link>` navigation with `aria-current` and an `<Outlet />`.
+`SettingsLayout` at `/app/settings` provides a tab strip with two tabs: General and Memory. Tab strip gutters tighten on phones (`px-[16px]` → `32px` at `md`), matching `PlanningLayout`.
 
 [src/features/app/views/settings/SettingsLayout.tsx:1-53]()
 
@@ -207,7 +207,7 @@ Sources: [src/features/app/views/policies/PoliciesView.tsx:1-104](), [src/featur
 | Integrations | E-sign (connected), Payroll (connected), Calendar (error → retry) |
 | Provinces | Region chips (production: real profile province; demo: fixture list) |
 | Team | Member list with role labels and initials |
-| Roles & Permissions | Matrix table (Owner/HR/Manager/Finance/Legal/Viewer × 4 permission columns) |
+| Roles & Permissions | Matrix table on `≥768px`; stacked permission cards on phones |
 | Retention | Data retention periods by category |
 | Security | 2FA, SSO, timeout, residency settings |
 | Audit log | Recent events with kind/tone chips |
@@ -246,9 +246,11 @@ The Advisor Memory system provides human-governed memory for the AI Advisor. It 
 
 ### MemoryLayout
 
-`MemoryLayout` renders a 252px side navigation rail with four groups: Memory (manager), People, Cases, and Conversations. Items are derived from `memoryPeople`, `memoryCases`, and `memoryThreads` fixtures. Each nav entry has an icon, label, optional sub-text, and badge (e.g., review count for inferred facts, `!` for risk cases). A "Memory is on" governance note sits at the bottom.
+On desktop/tablet (`≥768px`), `MemoryLayout` renders a 252px side navigation rail with four groups: Memory (manager), People, Cases, and Conversations. Items are derived from fixture data or production APIs (`listEmployees`, `listCases`, thread-scoped facts). Each nav entry has an icon, label, optional sub-text, and badge (e.g., review count for inferred facts, `!` for risk cases). A "Memory is on" governance note sits at the bottom.
 
-[src/features/app/views/memory/MemoryLayout.tsx:28-166]()
+Below `768px`, the rail is replaced by **`MemoryMobileNavAccess`**: a bar showing the current section label and a full-screen sheet with the same nav groups. Tapping an item navigates and closes the sheet.
+
+[src/features/app/views/memory/MemoryLayout.tsx:28-290]()
 
 ### memoryStore.ts
 
@@ -300,9 +302,9 @@ flowchart TB
 
 [src/features/app/views/memory/CaseMemoryView.tsx:31-305]()
 
-**ChatRecallView**: Recall transcript with system/user/advisor turns. Advisor turns contain `RecallSegment` arrays where segments with `memId` render as gold recall highlights (underlined, with title showing provenance). A "Memory used in this answer" accordion shows per-fact detail with Correct actions. A "What I know" rail splits facts by person and conversation.
+**ChatRecallView**: Recall transcript with system/user/advisor turns. Advisor turns contain `RecallSegment` arrays where segments with `memId` render as gold recall highlights (underlined, with title showing provenance). A "Memory used in this answer" accordion shows per-fact detail with Correct actions. A "What I know" rail splits facts by person and conversation — inline aside at `≥1024px`, sheet below `lg`.
 
-[src/features/app/views/memory/ChatRecallView.tsx:112-332]()
+[src/features/app/views/memory/ChatRecallView.tsx:112-380]()
 
 ### MemoryFactRow
 

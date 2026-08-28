@@ -57,16 +57,17 @@ graph TD
 
 Sources: [src/main.tsx:18-39](), [src/app/App.tsx:29-39](), [src/app/router.tsx:1-9](), [src/app/routes.tsx:1-12]()
 
-## Two-Surface Route Architecture
+## Three-Surface Route Architecture
 
 The route table in `src/app/routes.tsx` defines the full route tree. It splits into:
 
 | Surface | Path pattern | Language strategy | Rendering | Auth |
 |---------|-------------|-------------------|-----------|------|
 | Marketing | `/`, `/about`, `/blog`, `/fr/...` | URL-scoped (`ForcedLangProvider`) | Prerendered + hydrated | None |
+| Public demo | `/demo`, `/fr/demo` | URL-scoped (`ForcedWorkspaceLangProvider`) | Client-rendered (`app.html` shell); index prerendered | None (read-only fixtures) |
 | Workspace | `/app/welcome`, `/app/auth/confirm`, `/app/*` | Preference-scoped (`LangProvider`) | Client-rendered | `RequireAdminSession` gate |
 
-Marketing routes are generated from the SEO route registry (`src/seo/routes.ts`) — the `publicRoutes()` function builds the same route children for both English (unprefixed) and French (`/fr/…` with localized slugs) [src/app/routes.tsx:71-99](). The workspace routes are three top-level entries — `/app/welcome` (sign-in gate), `/app/auth/confirm` (magic-link landing), and `/app` (the shell with nested view routes) [src/app/routes.tsx:144-174](). A catch-all `*` route handles 404s [src/app/routes.tsx:173]().
+Marketing routes are generated from the SEO route registry (`src/seo/routes.ts`) — the `publicRoutes()` function builds the same route children for both English (unprefixed) and French (`/fr/…` with localized slugs) [src/app/routes.tsx:71-99](). The public demo reuses `AppShell` and `demoViewRoutes` inside `PublicDemoWorkspace` [src/app/routes.tsx:198-217](). Workspace routes are three top-level entries — `/app/welcome` (sign-in gate), `/app/auth/confirm` (magic-link landing), and `/app` (the shell with nested view routes) [src/app/routes.tsx:162-227](). A catch-all `*` route handles 404s [src/app/routes.tsx:228]().
 
 Every workspace view is lazy-loaded via `React.lazy()` in `src/app/appViews.tsx` so marketing visitors never download workspace code [src/app/appViews.tsx:26-69](). The `appSurface.tsx` module lazily loads the `AppShell`, `EntryStage`, `RequireAdminSession`, and `AuthConfirm` components to maintain the same bundle boundary [src/app/appSurface.tsx:13-26]().
 

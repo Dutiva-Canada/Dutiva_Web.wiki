@@ -135,7 +135,7 @@ Sources: [src/lib/supabaseClient.ts:1-16](), [.env.example:1-20]()
 
 ---
 
-## Two-Surface Code Entity Map
+## Three-Surface Code Entity Map
 
 **Code entities mapped to surface architecture**
 
@@ -312,6 +312,23 @@ Sources: [supabase/config.toml:1-72](), [supabase/schema.sql:1-100]()
 For details on setting up the development environment, see [Getting Started & Environment Setup](#1.1).
 
 Sources: [package.json:8-26](), [README.md:29-40]()
+
+---
+
+## Mobile responsiveness (marketing + workspace)
+
+Both public surfaces and the signed-in workspace were polished for phones and small tablets in **Aug 2026** (PRs [#276](https://github.com/Dutiva-Canada/Dutiva_Web/pull/276) marketing, [#277](https://github.com/Dutiva-Canada/Dutiva_Web/pull/277) app). Document preview and marketing overlay fixes landed in [#270](https://github.com/Dutiva-Canada/Dutiva_Web/pull/270)–[#274](https://github.com/Dutiva-Canada/Dutiva_Web/pull/274). Synced to `main` at `ab8a5b1`.
+
+| Area | Behaviour on `<768px` |
+|------|------------------------|
+| **Marketing** (`dutiva.ca`) | Overflow-safe `marketing-auto-grid` utilities, tighter section gutters, 44px tap targets on header/demo sections, cookie banner full-width actions, template samples open in a portaled modal |
+| **App shell** | Existing drawer + bottom tab bar (`AppShell` / `MobileNav`); `AppPage` default padding `14px` → `32px` at `sm` |
+| **Advisor** | `ThreadListMobileAccess` — bar + full-screen conversation sheet; compliance workspace inline panel only at `≥1024px` (`lg`), otherwise header pill opens sheet |
+| **Memory** (`/app/settings/memory`) | `MemoryMobileNavAccess` — bar + full nav sheet; chat recall exposes “What I know” as a sheet below `lg` |
+| **Admin tables** | Settings roles matrix, production document repository, export audit, and support admin tickets render stacked cards instead of horizontal scroll |
+| **Shared hook** | `useMediaQuery` / `useMdUp` / `useLgUp` in `src/lib/useMediaQuery.ts` gates layouts where Tailwind breakpoints alone are insufficient (tests + real viewports) |
+
+Sources: [src/features/marketing/landing.css](), [src/features/app/views/advisor/ThreadList.tsx](), [src/features/app/views/memory/MemoryLayout.tsx](), [src/features/app/shell/AppPage.tsx](), [src/lib/useMediaQuery.ts]()
 
 ---
 
