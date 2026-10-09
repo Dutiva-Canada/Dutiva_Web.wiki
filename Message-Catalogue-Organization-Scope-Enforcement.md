@@ -30,9 +30,7 @@ The following files were used as context for generating this wiki page:
 
 </details>
 
-
-
-The Dutiva i18n message catalogue is split across **43 feature-specific module files**, grouped into three surface-scoped aggregations — **workspace** (29 modules), **marketing** (10 modules), and **shared** (4 dual-surface modules). This split is enforced at three layers: TypeScript's type system, a compile-time disjointness test, and a runtime CI guard script. The result is that marketing visitors never download workspace-only message strings.
+The Dutiva i18n message catalogue is split across **68 feature-specific module files**, grouped into three surface-scoped aggregations — **workspace** (48 modules), **marketing** (14 modules), and **shared** (4 dual-surface modules) — plus `crm.ts` and `pr.ts`, which their feature trees import directly rather than through an aggregate (the portal modules `health.ts`, `invest.ts`, `pr.ts` are also imported directly by their portal trees). This split is enforced at three layers: TypeScript's type system, a compile-time disjointness test, and a runtime CI guard script. The result is that marketing visitors never download workspace-only message strings.
 
 ## The `defineMessages` Pattern
 
@@ -74,7 +72,7 @@ graph TD
         helpCenter["helpCenter.ts"]
     end
 
-    subgraph "workspace.ts (29 modules)"
+    subgraph "workspace.ts (48 modules)"
         shell["shell.ts"]
         advisorCore["advisorCore.ts"]
         advisorView["advisorView.ts"]
@@ -85,16 +83,16 @@ graph TD
         doclib["doclib.ts"]
         docstudio["docstudio.ts"]
         templates["templates.ts"]
-        otherWS["... 19 more"]
+        otherWS["... 38 more"]
     end
 
-    subgraph "marketing.ts (10 modules)"
+    subgraph "marketing.ts (14 modules)"
         pricing["pricing.ts"]
         about["about.ts"]
         faq["faq.ts"]
         legalHub["legalHub.ts"]
         blog["blog.ts"]
-        otherMK["... 5 more"]
+        otherMK["... 8 more"]
     end
 
     WA["workspaceMessages"] --> shell
@@ -127,64 +125,64 @@ graph TD
 
 Sources: [src/i18n/messages/workspace.ts:1-78](), [src/i18n/messages/marketing.ts:1-36](), [src/i18n/messages/shared.ts:1-32](), [src/i18n/messages/index.ts:18-43]()
 
-### Workspace Group (29 modules)
+### Workspace Group (48 modules)
 
-`workspace.ts` imports and re-exports 29 workspace-only modules plus the shared set. These modules are read exclusively from `src/features/app/**` (plus `src/components/advisor/` and `src/lib/exportProtection/`).
+`workspace.ts` imports and re-exports 48 workspace-only modules plus the shared set. These modules are read exclusively from `src/features/app/**` (plus `src/components/advisor/` and `src/lib/exportProtection/`).
 
 [src/i18n/messages/workspace.ts:1-30]()
 
-| Module file | Exported constant | Key prefix | Domain |
-|---|---|---|---|
-| `shell.ts` | `shellMessages` | `shell_*` | App shell chrome, sidebar, topbar |
-| `advisorCore.ts` | `advisorCore` | `advisor_*` | Chat primitives, rail overlay |
-| `advisorView.ts` | `advisorViewMessages` | `advisor_*` | Advisor view chrome |
-| `advisorWorkspace.ts` | `advisorWorkspaceMessages` | `advisor_*` | Compliance workspace sidebar |
-| `home.ts` | `homeMessages` | `home_*` | Command Centre / Home view |
-| `search.ts` | `searchMessages` | `search_*` | ⌘K search overlay |
-| `docstudio.ts` | `docstudioMessages` | `docstudio_*` | Document Studio |
-| `doclib.ts` | `doclibMessages` | `doclib_*` | HR Document Library |
-| `templates.ts` | `templatesMessages` | `templates_*` | Template catalogue |
-| `cases.ts` | `casesMessages` | `cases_*` | Case Files |
-| `employees.ts` | `employeesMessages` | `employees_*` | Employees roster/profiles |
-| `compliance.ts` | `complianceMessages` | `compliance_*` | Compliance dashboard |
-| `policies.ts` | `policiesMessages` | `policies_*` | Policies view |
-| `tasks.ts` | `tasksMessages` | `tasks_*` | Task management |
-| `calendar.ts` | `calendarMessages` | `calendar_*` | Calendar view |
-| `analytics.ts` | `analyticsMessages` | `analytics_*` | Analytics dashboard |
-| `workflows.ts` | `workflowsMessages` | `workflows_*` | Workflow catalogue |
-| `flows.ts` | `flowsMessages` | `flows_*` | FlowRunner engine UI |
-| `knowledge.ts` | `knowledgeMessages` | `knowledge_*` | Knowledge view |
-| `reference.ts` | `referenceMessages` | `reference_*` | Reference guides |
-| `guidance.ts` | `guidanceMessages` | `guidance_*` | Guidance sources |
-| `settings.ts` | `settingsMessages` | `settings_*` | Settings view |
-| `communications.ts` | `communicationsMessages` | `comms_*` | Communications |
-| `compensation.ts` | `compensationMessages` | `comp_*` | Compensation |
-| `wellbeing.ts` | `wellbeingMessages` | `wellbeing_*` | Wellbeing |
-| `memory.ts` | `memoryMessages` | `memory_*` | Memory system |
-| `auth.ts` | `authMessages` | `auth_*` | Auth UI (magic-link) |
-| `workspaceMode.ts` | `workspaceModeMessages` | `wsmode_*` | Demo/production mode |
-| `exportProtection.ts` | `exportProtectionMessages` | `exportprot_*` | Export watermarks |
+| Module file           | Exported constant          | Key prefix     | Domain                            |
+| --------------------- | -------------------------- | -------------- | --------------------------------- |
+| `shell.ts`            | `shellMessages`            | `shell_*`      | App shell chrome, sidebar, topbar |
+| `advisorCore.ts`      | `advisorCore`              | `advisor_*`    | Chat primitives, rail overlay     |
+| `advisorView.ts`      | `advisorViewMessages`      | `advisor_*`    | Advisor view chrome               |
+| `advisorWorkspace.ts` | `advisorWorkspaceMessages` | `advisor_*`    | Compliance workspace sidebar      |
+| `home.ts`             | `homeMessages`             | `home_*`       | Command Centre / Home view        |
+| `search.ts`           | `searchMessages`           | `search_*`     | ⌘K search overlay                 |
+| `docstudio.ts`        | `docstudioMessages`        | `docstudio_*`  | Document Studio                   |
+| `doclib.ts`           | `doclibMessages`           | `doclib_*`     | HR Document Library               |
+| `templates.ts`        | `templatesMessages`        | `templates_*`  | Template catalogue                |
+| `cases.ts`            | `casesMessages`            | `cases_*`      | Case Files                        |
+| `employees.ts`        | `employeesMessages`        | `employees_*`  | Employees roster/profiles         |
+| `compliance.ts`       | `complianceMessages`       | `compliance_*` | Compliance dashboard              |
+| `policies.ts`         | `policiesMessages`         | `policies_*`   | Policies view                     |
+| `tasks.ts`            | `tasksMessages`            | `tasks_*`      | Task management                   |
+| `calendar.ts`         | `calendarMessages`         | `calendar_*`   | Calendar view                     |
+| `analytics.ts`        | `analyticsMessages`        | `analytics_*`  | Analytics dashboard               |
+| `workflows.ts`        | `workflowsMessages`        | `workflows_*`  | Workflow catalogue                |
+| `flows.ts`            | `flowsMessages`            | `flows_*`      | FlowRunner engine UI              |
+| `knowledge.ts`        | `knowledgeMessages`        | `knowledge_*`  | Knowledge view                    |
+| `reference.ts`        | `referenceMessages`        | `reference_*`  | Reference guides                  |
+| `guidance.ts`         | `guidanceMessages`         | `guidance_*`   | Guidance sources                  |
+| `settings.ts`         | `settingsMessages`         | `settings_*`   | Settings view                     |
+| `communications.ts`   | `communicationsMessages`   | `comms_*`      | Communications                    |
+| `compensation.ts`     | `compensationMessages`     | `comp_*`       | Compensation                      |
+| `wellbeing.ts`        | `wellbeingMessages`        | `wellbeing_*`  | Wellbeing                         |
+| `memory.ts`           | `memoryMessages`           | `memory_*`     | Memory system                     |
+| `auth.ts`             | `authMessages`             | `auth_*`       | Auth UI (magic-link)              |
+| `workspaceMode.ts`    | `workspaceModeMessages`    | `wsmode_*`     | Demo/production mode              |
+| `exportProtection.ts` | `exportProtectionMessages` | `exportprot_*` | Export watermarks                 |
 
 Sources: [src/i18n/messages/workspace.ts:39-70]()
 
-### Marketing Group (10 modules)
+### Marketing Group (14 modules)
 
-`marketing.ts` imports 10 marketing-only modules plus the shared set. These are read exclusively from `src/features/marketing/**` and `src/seo/routes.ts`.
+`marketing.ts` imports 14 marketing-only modules plus the shared set. These are read exclusively from `src/features/marketing/**` and `src/seo/routes.ts`.
 
 [src/i18n/messages/marketing.ts:1-36]()
 
-| Module file | Exported constant | Key prefix |
-|---|---|---|
-| `pricing.ts` | `pricingMessages` | `pricing_*` |
+| Module file           | Exported constant          | Key prefix     |
+| --------------------- | -------------------------- | -------------- |
+| `pricing.ts`          | `pricingMessages`          | `pricing_*`    |
 | `templatesPreview.ts` | `templatesPreviewMessages` | `tplPreview_*` |
-| `guidesIndex.ts` | `guidesIndexMessages` | `guidesIdx_*` |
-| `about.ts` | `aboutMessages` | `about_*` |
-| `faq.ts` | `faqMessages` | `faq_*` |
-| `blog.ts` | `blogMessages` | `blog_*` |
-| `templateUsage.ts` | `tmplGuideMessages` | `tmplGuide_*` |
-| `knownLimitations.ts` | `limitsMessages` | `limits_*` |
-| `legalHub.ts` | `legalHubMessages` | `legalHub_*` |
-| `jurisdictionTool.ts` | `jurisdictionToolMessages` | `jur_tool_*` |
+| `guidesIndex.ts`      | `guidesIndexMessages`      | `guidesIdx_*`  |
+| `about.ts`            | `aboutMessages`            | `about_*`      |
+| `faq.ts`              | `faqMessages`              | `faq_*`        |
+| `blog.ts`             | `blogMessages`             | `blog_*`       |
+| `templateUsage.ts`    | `tmplGuideMessages`        | `tmplGuide_*`  |
+| `knownLimitations.ts` | `limitsMessages`           | `limits_*`     |
+| `legalHub.ts`         | `legalHubMessages`         | `legalHub_*`   |
+| `jurisdictionTool.ts` | `jurisdictionToolMessages` | `jur_tool_*`   |
 
 Sources: [src/i18n/messages/marketing.ts:1-32]()
 
@@ -194,12 +192,12 @@ Sources: [src/i18n/messages/marketing.ts:1-32]()
 
 [src/i18n/messages/shared.ts:1-32]()
 
-| Module file | Why shared |
-|---|---|
-| `common.ts` | Brand name, legal disclaimer, theme/lang toggle — used by marketing legal pages, workspace, and `Disclaimer.tsx` |
-| `landing.ts` | Plan copy (`landing_free_desc`, etc.) referenced by `src/config/plans.ts`, resolved by workspace's `PlanGate` via `t()` |
-| `support.ts` | Dual-surface support feature: public `/contact` form + in-app request form |
-| `helpCenter.ts` | Help Centre is a marketing surface whose widgets live under `src/features/support/` |
+| Module file     | Why shared                                                                                                              |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `common.ts`     | Brand name, legal disclaimer, theme/lang toggle — used by marketing legal pages, workspace, and `Disclaimer.tsx`        |
+| `landing.ts`    | Plan copy (`landing_free_desc`, etc.) referenced by `src/config/plans.ts`, resolved by workspace's `PlanGate` via `t()` |
+| `support.ts`    | Dual-surface support feature: public `/contact` form + in-app request form                                              |
+| `helpCenter.ts` | Help Centre is a marketing surface whose widgets live under `src/features/support/`                                     |
 
 The `landing.ts` module is the most surprising shared member — it exists in the shared group because plan description keys like `landing_free_desc` are stored in `plans.ts` and resolved via `t()` inside the workspace's `PlanGate.tsx`. Moving `landing` out of shared would crash a workspace component, not a marketing page.
 
@@ -288,14 +286,14 @@ Sources: [src/i18n/ForcedLangProvider.tsx:1-57](), [src/i18n/LangProvider.tsx:1-
 
 The test verifies six constraints with three sample keys:
 
-| Assertion | Expected result |
-|---|---|
+| Assertion                                  | Expected result          |
+| ------------------------------------------ | ------------------------ |
 | Workspace-only key → `MarketingMessageKey` | ❌ Type error (expected) |
-| Workspace-only key → `SharedMessageKey` | ❌ Type error (expected) |
+| Workspace-only key → `SharedMessageKey`    | ❌ Type error (expected) |
 | Marketing-only key → `WorkspaceMessageKey` | ❌ Type error (expected) |
-| Marketing-only key → `SharedMessageKey` | ❌ Type error (expected) |
-| Shared key → `WorkspaceMessageKey` | ✅ Assignable |
-| Shared key → `MarketingMessageKey` | ✅ Assignable |
+| Marketing-only key → `SharedMessageKey`    | ❌ Type error (expected) |
+| Shared key → `WorkspaceMessageKey`         | ✅ Assignable            |
+| Shared key → `MarketingMessageKey`         | ✅ Assignable            |
 
 The runtime portion of the test pins the sample keys to real catalogue entries (`messages` must `.toHaveProperty(key)`) so the type assertions cannot silently rot into testing typos.
 
@@ -357,10 +355,10 @@ The surface split has a concrete bundle-size payoff configured in `vite.config.t
 
 [vite.config.ts:171-218]()
 
-| Group name | Regex `test` | Contents |
-|---|---|---|
+| Group name           | Regex `test`                                                                                                                                                                                       | Contents                       |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
 | `messages-marketing` | Matches `marketing`, `shared`, `common`, `landing`, `pricing`, `templatesPreview`, `guidesIndex`, `about`, `faq`, `blog`, `templateUsage`, `knownLimitations`, `legalHub`, `support`, `helpCenter` | All marketing + shared modules |
-| `messages-workspace` | Matches everything in `src/i18n/messages/` except `shell.ts` and `workspaceMode.ts`; `includeDependenciesRecursively: false` | All workspace modules |
+| `messages-workspace` | Matches everything in `src/i18n/messages/` except `shell.ts` and `workspaceMode.ts`; `includeDependenciesRecursively: false`                                                                       | All workspace modules          |
 
 [vite.config.ts:211-218]()
 
@@ -390,73 +388,102 @@ flowchart LR
     WS_ENTRY --> WS_CHUNK
     WS_ENTRY --> MK_CHUNK
 
-    MK_CHUNK --- MK_CONTENT["marketing.ts + shared.ts\n(14 modules)"]
-    WS_CHUNK --- WS_CONTENT["workspace.ts modules\n(29 modules, excl. shell + workspaceMode)"]
+    MK_CHUNK --- MK_CONTENT["marketing.ts + shared.ts\n(17 modules)"]
+    WS_CHUNK --- WS_CONTENT["workspace.ts modules\n(45 modules)"]
 ```
 
 Sources: [vite.config.ts:170-253](), [src/i18n/messages/index.ts:46-60]()
 
 ## Complete Message Module Inventory
 
-The `src/i18n/messages/` directory contains 48 files total: 43 feature modules, 3 surface aggregation files, 1 merged index, and 1 scope test.
+The `src/i18n/messages/` directory contains 68 feature modules (48 workspace + 14 marketing + 4 shared + 2 direct-imported: crm.ts, pr.ts), 3 surface aggregation files, a merged index, and a scope test — plus the `landing/` and `finance/` subdirectories that each merge section-level message files into one exported object.
 
-### Feature Modules (43 files)
+### Feature Modules (70 files; 68 aggregated)
 
-| # | File | Surface | Key prefix | Exported constant |
-|---|---|---|---|---|
-| 1 | `about.ts` | marketing | `about_*` | `aboutMessages` |
-| 2 | `advisorCore.ts` | workspace | `advisor_*` | `advisorCore` |
-| 3 | `advisorView.ts` | workspace | `advisor_*` | `advisorViewMessages` |
-| 4 | `advisorWorkspace.ts` | workspace | `advisor_*` | `advisorWorkspaceMessages` |
-| 5 | `analytics.ts` | workspace | `analytics_*` | `analyticsMessages` |
-| 6 | `auth.ts` | workspace | `auth_*` | `authMessages` |
-| 7 | `blog.ts` | marketing | `blog_*` | `blogMessages` |
-| 8 | `calendar.ts` | workspace | `calendar_*` | `calendarMessages` |
-| 9 | `cases.ts` | workspace | `cases_*` | `casesMessages` |
-| 10 | `common.ts` | **shared** | `brand_*`, `disclaimer*`, `theme_*`, `lang_*` | `common` |
-| 11 | `communications.ts` | workspace | `comms_*` | `communicationsMessages` |
-| 12 | `compensation.ts` | workspace | `comp_*` | `compensationMessages` |
-| 13 | `compliance.ts` | workspace | `compliance_*` | `complianceMessages` |
-| 14 | `doclib.ts` | workspace | `doclib_*` | `doclibMessages` |
-| 15 | `docstudio.ts` | workspace | `docstudio_*` | `docstudioMessages` |
-| 16 | `employees.ts` | workspace | `employees_*` | `employeesMessages` |
-| 17 | `exportProtection.ts` | workspace | `exportprot_*` | `exportProtectionMessages` |
-| 18 | `faq.ts` | marketing | `faq_*` | `faqMessages` |
-| 19 | `flows.ts` | workspace | `flows_*` | `flowsMessages` |
-| 20 | `guidance.ts` | workspace | `guidance_*` | `guidanceMessages` |
-| 21 | `guidesIndex.ts` | marketing | `guidesIdx_*` | `guidesIndexMessages` |
-| 22 | `helpCenter.ts` | **shared** | `help_*` | `helpCenterMessages` |
-| 23 | `home.ts` | workspace | `home_*` | `homeMessages` |
-| 24 | `jurisdictionTool.ts` | marketing | `jur_tool_*` | `jurisdictionToolMessages` |
-| 25 | `knowledge.ts` | workspace | `knowledge_*` | `knowledgeMessages` |
-| 26 | `knownLimitations.ts` | marketing | `limits_*` | `limitsMessages` |
-| 27 | `landing.ts` | **shared** | `landing_*` | `landing` |
-| 28 | `legalHub.ts` | marketing | `legalHub_*` | `legalHubMessages` |
-| 29 | `memory.ts` | workspace | `memory_*` | `memoryMessages` |
-| 30 | `policies.ts` | workspace | `policies_*` | `policiesMessages` |
-| 31 | `pricing.ts` | marketing | `pricing_*` | `pricingMessages` |
-| 32 | `reference.ts` | workspace | `reference_*` | `referenceMessages` |
-| 33 | `search.ts` | workspace | `search_*` | `searchMessages` |
-| 34 | `settings.ts` | workspace | `settings_*` | `settingsMessages` |
-| 35 | `shell.ts` | workspace | `shell_*` | `shellMessages` |
-| 36 | `support.ts` | **shared** | `support_*` | `supportMessages` |
-| 37 | `tasks.ts` | workspace | `tasks_*` | `tasksMessages` |
-| 38 | `templateUsage.ts` | marketing | `tmplGuide_*` | `tmplGuideMessages` |
-| 39 | `templates.ts` | workspace | `templates_*` | `templatesMessages` |
-| 40 | `templatesPreview.ts` | marketing | `tplPreview_*` | `templatesPreviewMessages` |
-| 41 | `wellbeing.ts` | workspace | `wellbeing_*` | `wellbeingMessages` |
-| 42 | `workflows.ts` | workspace | `workflows_*` | `workflowsMessages` |
-| 43 | `workspaceMode.ts` | workspace | `wsmode_*` | `workspaceModeMessages` |
+`investStrategyBuilder.ts` merges into `invest.ts` and `memoryWorkspace.ts` merges into `memory.ts`, so the table lists 70 files producing 68 aggregated modules.
+
+| #   | File                  | Surface    | Key prefix                                    | Exported constant          |
+| --- | --------------------- | ---------- | --------------------------------------------- | -------------------------- |
+| 1   | `about.ts`            | marketing  | `about_*`                                     | `aboutMessages`            |
+| 2   | `advisorCore.ts`      | workspace  | `advisor_*`                                   | `advisorCore`              |
+| 3   | `advisorView.ts`      | workspace  | `advisorview_*`                               | `advisorViewMessages`      |
+| 4   | `advisorWorkspace.ts` | workspace  | `advws_*`                                     | `advisorWorkspaceMessages` |
+| 5   | `analytics.ts`        | workspace  | `analytics_*`                                 | `analyticsMessages`        |
+| 6   | `auth.ts`             | workspace  | `auth_*`                                      | `authMessages`             |
+| 7   | `blog.ts`             | marketing  | `blog_*`                                      | `blogMessages`             |
+| 8   | `calendar.ts`         | workspace  | `calendar_*`                                  | `calendarMessages`         |
+| 9   | `cases.ts`            | workspace  | `cases_*`                                     | `casesMessages`            |
+| 10  | `common.ts`           | **shared** | `brand_*`, `disclaimer*`, `theme_*`, `lang_*` | `common`                   |
+| 11  | `communications.ts`   | workspace  | `comms_*`                                     | `communicationsMessages`   |
+| 12  | `compensation.ts`     | workspace  | `comp_*`                                      | `compensationMessages`     |
+| 13  | `compliance.ts`       | workspace  | `compliance_*`                                | `complianceMessages`       |
+| 14  | `doclib.ts`           | workspace  | `doclib_*`                                    | `doclibMessages`           |
+| 15  | `docstudio.ts`        | workspace  | `docstudio_*`                                 | `docstudioMessages`        |
+| 16  | `employees.ts`        | workspace  | `employees_*`                                 | `employeesMessages`        |
+| 17  | `exportProtection.ts` | workspace  | `exportprot_*`                                | `exportProtectionMessages` |
+| 18  | `faq.ts`              | marketing  | `faq_*`                                       | `faqMessages`              |
+| 19  | `flows.ts`            | workspace  | `flows_*`                                     | `flowsMessages`            |
+| 20  | `guidance.ts`         | workspace  | `guidance_*`                                  | `guidanceMessages`         |
+| 21  | `guidesIndex.ts`      | marketing  | `guidesIdx_*`                                 | `guidesIndexMessages`      |
+| 22  | `helpCenter.ts`       | **shared** | `help_*`                                      | `helpCenterMessages`       |
+| 23  | `home.ts`             | workspace  | `home_*`                                      | `homeMessages`             |
+| 24  | `jurisdictionTool.ts` | marketing  | `jur_tool_*`                                  | `jurisdictionToolMessages` |
+| 25  | `knowledge.ts`        | workspace  | `knowledge_*`                                 | `knowledgeMessages`        |
+| 26  | `knownLimitations.ts` | marketing  | `limits_*`                                    | `limitsMessages`           |
+| 27  | `landing/`            | **shared** | `landing_*` (19 section files merged by `landing/index.ts`) | `landing`    |
+| 28  | `legalHub.ts`         | marketing  | `legalHub_*`                                  | `legalHubMessages`         |
+| 29  | `memory.ts`           | workspace  | `memory_*`                                    | `memoryMessages`           |
+| 30  | `policies.ts`         | workspace  | `policies_*`                                  | `policiesMessages`         |
+| 31  | `pricing.ts`          | marketing  | `pricing_*`                                   | `pricingMessages`          |
+| 32  | `reference.ts`        | workspace  | `reference_*`                                 | `referenceMessages`        |
+| 33  | `search.ts`           | workspace  | `search_*`                                    | `searchMessages`           |
+| 34  | `settings.ts`         | workspace  | `settings_*`                                  | `settingsMessages`         |
+| 35  | `shell.ts`            | workspace  | `shell_*`                                     | `shellMessages`            |
+| 36  | `support.ts`          | **shared** | `support_*`                                   | `supportMessages`          |
+| 37  | `tasks.ts`            | workspace  | `tasks_*`                                     | `tasksMessages`            |
+| 38  | `templateUsage.ts`    | marketing  | `tmplGuide_*`                                 | `tmplGuideMessages`        |
+| 39  | `templates.ts`        | workspace  | `templates_*`                                 | `templatesMessages`        |
+| 40  | `templatesPreview.ts` | marketing  | `tplPreview_*`                                | `templatesPreviewMessages` |
+| 41  | `wellbeing.ts`        | workspace  | `wellbeing_*`                                 | `wellbeingMessages`        |
+| 42  | `workflows.ts`        | workspace  | `workflows_*`                                 | `workflowsMessages`        |
+| 43  | `workspaceMode.ts`    | workspace  | `wsmode_*`                                    | `workspaceModeMessages`    |
+| 44  | `agent.ts`            | workspace  | `agent_*`                                     | `agentMessages`            |
+| 45  | `aiModels.ts`         | workspace  | `aimodels_*`                                  | `aiModelsMessages`         |
+| 46  | `bulkImport.ts`       | workspace  | `bulk_*`                                      | `bulkImportMessages`       |
+| 47  | `capacity.ts`         | workspace  | `capacity_*`                                  | `capacityMessages`         |
+| 48  | `careers.ts`          | workspace  | `careers_*`                                   | `careersMessages`          |
+| 49  | `changelog.ts`        | marketing  | `changelog_*`                                 | `changelogMessages`        |
+| 50  | `comms.ts`            | workspace  | `comms_*`                                     | `commsMessages`            |
+| 51  | `comparison.ts`       | marketing  | `comparison_*`                                | `comparisonMessages`       |
+| 52  | `entityLinks.ts`      | workspace  | `el_*`                                        | `entityLinksMessages`      |
+| 53  | `finance/`            | workspace  | `finance_*` (section files merged by `finance/index.ts`) | `financeMessages`  |
+| 54  | `governance.ts`       | workspace  | `gov_*`                                       | `governanceMessages`       |
+| 55  | `hiring.ts`           | workspace  | `hiring_*`                                    | `hiringMessages`           |
+| 56  | `integrations.ts`     | workspace  | `integ_*`                                     | `integrationsMessages`     |
+| 57  | `operations.ts`       | workspace  | `ops_*`                                       | `operationsMessages`       |
+| 58  | `placeholder.ts`      | workspace  | `placeholder_*`                               | `placeholderMessages`      |
+| 59  | `revenue.ts`          | workspace  | `rev_*`                                       | `revenueMessages`          |
+| 60  | `security.ts`         | workspace  | `sec_*`                                       | `securityMessages`         |
+| 61  | `seoMeta.ts`          | marketing  | per-route meta keys (`*_meta_description`, `*_intro`) | `seoMetaMessages`  |
+| 62  | `specialists.ts`      | workspace  | `spec_*`                                      | `specialistsMessages`      |
+| 63  | `chatWidgets.ts`      | workspace  | `chatw_*`                                     | `chatWidgetMessages`       |
+| 64  | `health.ts`           | workspace + health portal | `health_*`                          | `healthMessages`           |
+| 65  | `invest.ts`           | workspace + invest portal | `invest_*`                          | `investMessages` (merges `investStrategyBuilder.ts`) |
+| 66  | `investors.ts`        | marketing  | `investors_*`                                 | `investorsMessages`        |
+| 67  | `memoryWorkspace.ts`  | workspace (merged into `memory.ts`) | `memory_ws_*`                  | `memoryWorkspaceMessages`  |
+| 68  | `pr.ts`               | pr portal  | `pr_*`                                        | `prMessages`               |
+| 69  | `crm.ts`              | workspace (direct import) | `crm_*`                           | `crmMessages`              |
+| 70  | `investStrategyBuilder.ts` | invest portal (merged into `invest.ts`) | `invest_sb_*`       | `investStrategyBuilderMessages` |
 
 ### Infrastructure Files (5 files)
 
-| File | Role |
-|---|---|
-| `workspace.ts` | Aggregates 29 workspace modules + shared into `workspaceMessages`; exports `WorkspaceMessageKey` |
-| `marketing.ts` | Aggregates 10 marketing modules + shared into `marketingMessages`; exports `MarketingMessageKey` |
-| `shared.ts` | Aggregates 4 dual-surface modules into `sharedMessages`; exports `SharedMessageKey` |
-| `index.ts` | Merges `workspaceMessages` + `marketingMessages` into `messages`; exports `MessageKey` union |
-| `scopes.test.ts` | Compile-time disjointness assertions for the three scoped key types |
+| File             | Role                                                                                             |
+| ---------------- | ------------------------------------------------------------------------------------------------ |
+| `workspace.ts`   | Aggregates 48 workspace modules + shared into `workspaceMessages`; exports `WorkspaceMessageKey` |
+| `marketing.ts`   | Aggregates 14 marketing modules + shared into `marketingMessages`; exports `MarketingMessageKey` |
+| `shared.ts`      | Aggregates 4 dual-surface modules into `sharedMessages`; exports `SharedMessageKey`              |
+| `index.ts`       | Merges `workspaceMessages` + `marketingMessages` into `messages`; exports `MessageKey` union     |
+| `scopes.test.ts` | Compile-time disjointness assertions for the three scoped key types                              |
 
 Sources: [src/i18n/messages/workspace.ts:1-78](), [src/i18n/messages/marketing.ts:1-36](), [src/i18n/messages/shared.ts:1-32](), [src/i18n/messages/index.ts:1-93](), [src/i18n/messages/scopes.test.ts:1-78]()
 

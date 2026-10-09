@@ -18,13 +18,11 @@ The following files were used as context for generating this wiki page:
 - [src/features/marketing/pages/NotFoundPage.test.tsx](src/features/marketing/pages/NotFoundPage.test.tsx)
 - [src/features/marketing/pages/NotFoundPage.tsx](src/features/marketing/pages/NotFoundPage.tsx)
 - [src/features/marketing/sections/Footer.tsx](src/features/marketing/sections/Footer.tsx)
-- [src/features/marketing/sections/Product.tsx](src/features/marketing/sections/Product.tsx)
+- [src/features/marketing/sections/WorkspaceModuleDemos.tsx](src/features/marketing/sections/WorkspaceModuleDemos.tsx)
 - [src/seo/routes.ts](src/seo/routes.ts)
 - [src/seo/seo.test.ts](src/seo/seo.test.ts)
 
 </details>
-
-
 
 The Dutiva application uses a **three-surface route architecture** that separates the public marketing website, the public read-only demo, and the authenticated app workspace. Each surface has its own language strategy, rendering model, SEO posture, and code-splitting boundary. The route system is built on React Router v6 with `RouteObject[]` arrays, and every view is lazily loaded via `React.lazy()`.
 
@@ -55,14 +53,14 @@ Sources: [src/app/routes.tsx:133-175](), [src/app/routes.tsx:50-63](), [src/app/
 
 The three surfaces differ fundamentally:
 
-| Aspect | Marketing | Public demo | App workspace |
-|---|---|---|---|
-| URL prefix | `/` (EN), `/fr/…` (FR) | `/demo`, `/fr/demo` | `/app/…` |
-| Language strategy | URL-scoped (`ForcedLangProvider`) | URL-scoped (`ForcedWorkspaceLangProvider`) | Preference-scoped (`LangProvider`) |
-| SEO | Indexable, prerendered, canonical URLs | Demo index prerendered; subpaths `noindex` via app shell | `noindex`, client-rendered |
-| Auth | None | None (read-only) | `RequireAdminSession` gate |
-| i18n catalogue | Marketing messages only | Full workspace catalogue | Full workspace catalogue |
-| Code chunk | Marketing lazy chunk | App lazy chunk (`appSurface.tsx`) | App lazy chunk (`appSurface.tsx`) |
+| Aspect            | Marketing                              | Public demo                                              | App workspace                      |
+| ----------------- | -------------------------------------- | -------------------------------------------------------- | ---------------------------------- |
+| URL prefix        | `/` (EN), `/fr/…` (FR)                 | `/demo`, `/fr/demo`                                      | `/app/…`                           |
+| Language strategy | URL-scoped (`ForcedLangProvider`)      | URL-scoped (`ForcedWorkspaceLangProvider`)               | Preference-scoped (`LangProvider`) |
+| SEO               | Indexable, prerendered, canonical URLs | Demo index prerendered; subpaths `noindex` via app shell | `noindex`, client-rendered         |
+| Auth              | None                                   | None (read-only)                                         | `RequireAdminSession` gate         |
+| i18n catalogue    | Marketing messages only                | Full workspace catalogue                                 | Full workspace catalogue           |
+| Code chunk        | Marketing lazy chunk                   | App lazy chunk (`appSurface.tsx`)                        | App lazy chunk (`appSurface.tsx`)  |
 
 Sources: [src/app/routes.tsx:13-15](), [src/app/appSurface.tsx:6-12](), [src/i18n/ForcedLangProvider.tsx:22-57]()
 
@@ -76,15 +74,23 @@ routes = [{ element: <Outlet />, errorElement: <RouteErrorPage />, children: rou
 
 [src/app/routes.tsx:133-142]()
 
-`routeTree()` returns these top-level branches:
+`routeTree()` returns these top-level branches (in source order):
 
 1. **`publicRoutes('en')`** — English marketing pages
 2. **`publicRoutes('fr')`** — French marketing pages with localized slugs
 3. **`/app/welcome`**, **`/app/auth/confirm`** — Auth entry points (outside the gated shell)
 4. **`/sign/:token`**, **`/fr/sign/:token`** — External signing (no login)
 5. **`/demo`**, **`/fr/demo`** — Public read-only demo workspace
-6. **`/app`** — Authenticated workspace shell with nested view routes
-7. **`*`** — Catch-all 404
+6. **`/app`** — Authenticated workspace shell with nested view routes (`appViewRoutes`)
+7. **`/careers`** (EN + `/fr/carrieres`) — `CareersSurface`: public job board with `jobs/:postingId` leaf
+8. **`/employer`** (EN + `/fr/employeur`) — `EmployerDoorPage`: employer door whose sign-in leads into `/app`
+9. **`/careers/portal`** — Candidate portal (own shell, profile/applications/AI-tools/jobs)
+10. **`/invest`** — Standalone invest portal (`invest_access` grant, own shell; public `legal/:slug` leaf)
+11. **`/health`** — Standalone wellness portal (`health_access` grant, own shell; public `legal/:slug` leaf)
+12. **`/pr`** — Standalone PR desk (`pr_access` grant, own shell; public `legal/:slug` leaf)
+13. **`*`** — Catch-all 404
+
+The three standalone portals (`/invest`, `/health`, `/pr`) each mount a lazily-composed surface (`InvestPortalSurface`, `HealthPortalSurface`, `PrPortalSurface`) that shares `AuthProvider`/`LangProvider`/`ToastsProvider` but renders its own portal layout — separate from both marketing chrome and the `/app` sidebar. See [Portal Assistants](Portal-Assistants).
 
 [src/app/routes.tsx:144-175]()
 
@@ -102,7 +108,7 @@ Each locale tree is wrapped in a `PublicShell` that provides `ForcedLangProvider
 
 [src/app/routes.tsx:50-63]()
 
-The 14 static `SeoRouteId` values are: `home`, `about`, `faq`, `blog`, `pricing`, `templates`, `guides`, `templateUsage`, `knownLimitations`, `legal`, `help`, `contact`, `status`, `jurisdictionTool`.
+The 20 static `SeoRouteId` values are: `home`, `about`, `faq`, `blog`, `pricing`, `templates`, `guides`, `templateUsage`, `knownLimitations`, `legal`, `help`, `contact`, `status`, `changelog`, `vsHrdownloads`, `vsSixfifty`, `jurisdictionTool`, `demoWorkspace`, `careers`, `investors`.
 
 [src/seo/routes.ts:29-43]()
 
@@ -114,11 +120,11 @@ Dynamic sub-routes use `:slug` params for blog articles (`/blog/:slug`), guide a
 
 The `/app` branch is split into three lazy entry points, all loaded from `appSurface.tsx`:
 
-| Route | Export | Purpose |
-|---|---|---|
-| `/app/welcome` | `AppWelcome` | Sign-in gate (EntryStage) |
-| `/app/auth/confirm` | `AppAuthConfirm` | Magic-link token verification |
-| `/app` | `Workspace` | Main workspace shell (gated by `RequireAdminSession`) |
+| Route               | Export           | Purpose                                               |
+| ------------------- | ---------------- | ----------------------------------------------------- |
+| `/app/welcome`      | `AppWelcome`     | Sign-in gate (EntryStage)                             |
+| `/app/auth/confirm` | `AppAuthConfirm` | Magic-link token verification                         |
+| `/app`              | `Workspace`      | Main workspace shell (gated by `RequireAdminSession`) |
 
 [src/app/routes.tsx:148-172](), [src/app/appSurface.tsx:31-68]()
 
@@ -134,8 +140,8 @@ The `Workspace` export wraps `AppShell` inside `RequireAdminSession`, which boun
 graph LR
     Entry["Entry chunk (eager)"] --> Router["routes.tsx"]
     Router --> AppViewsFile["appViews.tsx"]
-    AppViewsFile --> MGate["ModeGate.tsx"]
-    MGate --> NavLabels["navLabels.ts"]
+    AppViewsFile --> ProdEmpty["ProductionEmptyState.tsx"]
+    ProdEmpty --> NavLabels["navLabels.ts"]
 
     Router -->|"lazy()"| MktChunk["Marketing chunk"]
     MktChunk --> LP["LandingPage"]
@@ -162,7 +168,7 @@ Every view uses a consistent named-export `React.lazy()` pattern. Because the co
 
 ```typescript
 const HomeView = lazy(() =>
-  import('@/features/app/views/home/HomeView').then((m) => ({ default: m.HomeView }))
+  import('@/features/app/views/home/HomeView').then((m) => ({ default: m.HomeView })),
 )
 ```
 
@@ -176,10 +182,10 @@ This pattern is applied to all 50+ lazy components across both `routes.tsx` (mar
 
 The `check-entry-graph.mjs` CI script enforces that the eager entry graph (what marketing visitors download before anything is interactive) stays within strict budgets:
 
-| Budget | Ceiling | Purpose |
-|---|---|---|
-| `MAX_PRELOADS` | 9 | Maximum modulepreload links |
-| `MAX_EAGER_KB` | 580 | Maximum raw kB of eager chunks |
+| Budget         | Ceiling | Purpose                        |
+| -------------- | ------- | ------------------------------ |
+| `MAX_PRELOADS` | 9       | Maximum modulepreload links    |
+| `MAX_EAGER_KB` | 580     | Maximum raw kB of eager chunks |
 
 [scripts/check-entry-graph.mjs:48-49]()
 
@@ -200,13 +206,13 @@ This guard exists because `appViews.tsx`'s route objects are built at module sco
 
 The `vite.config.ts` configures `codeSplitting.groups` to control chunk boundaries:
 
-| Group Name | Contents | Purpose |
-|---|---|---|
-| `messages-marketing` | Marketing + shared i18n modules | Eager — needed by every public page |
-| `messages-workspace` | All other i18n modules (29 feature modules) | Lazy — only `/app` surface needs them |
-| `vendor` | Third-party deps excluding `@supabase`, markdown tree, recharts tree | Shared vendor chunk with long cache life |
+| Group Name           | Contents                                                             | Purpose                                  |
+| -------------------- | -------------------------------------------------------------------- | ---------------------------------------- |
+| `messages-marketing` | Marketing + shared i18n modules                                      | Eager — needed by every public page      |
+| `messages-workspace` | All other i18n modules (29 feature modules)                          | Lazy — only `/app` surface needs them    |
+| `vendor`             | Third-party deps excluding `@supabase`, markdown tree, recharts tree | Shared vendor chunk with long cache life |
 
-The `messages-workspace` group uses `includeDependenciesRecursively: false` to prevent `shell.ts` and `workspaceMode.ts` from being dragged into the workspace message chunk (they belong in the eager graph as dependencies of `ModeGate`).
+The `messages-workspace` group uses `includeDependenciesRecursively: false` to prevent `shell.ts` and `workspaceMode.ts` from being dragged into the workspace message chunk (they belong in the eager graph as dependencies of the allowlisted workspace-mode modules).
 
 [vite.config.ts:171-252]()
 
@@ -218,102 +224,58 @@ The `appViewRoutes` array in `appViews.tsx` defines all child routes rendered in
 
 ### Complete Workspace Route Table
 
-| Path | Component | Gated? | Notes |
-|---|---|---|---|
-| `home` | `HomeView` | No | Own production variant |
-| `advisor` | `AdvisorView` | No | Own production variant |
-| `workflows` | `WorkflowsView` | No | Handles both modes itself |
-| `workflows/:slug` | `FlowRunner` | No | |
-| `cases` | `CasesView` | No | Real persistence in production |
-| `cases/:caseId` | `CaseDetailView` | No | |
-| `employees` | `EmployeesView` | No | Real persistence in production |
-| `employees/:employeeId` | `EmployeeProfileView` | No | |
-| `compliance` | `ComplianceView` | No | Real persistence in production |
-| `policies` | `PoliciesView` | No | Real persistence in production |
-| `analytics` | `AnalyticsView` | No | Live aggregation in production |
-| `knowledge` | `KnowledgeView` | No | Real content (legal reference) |
-| `knowledge/:slug` | `GuideView` | No | Reference guides |
-| `communications` | `CommunicationsView` | No | Handles both modes (migration 0040) |
-| `compensation` | `CompensationView` | No | Handles both modes (migration 0039) |
-| `wellbeing` | `WellbeingView` | No | Handles both modes (migration 0041) |
-| `comms` | `CommsView` | No | Multi-screen layout (8 screens, localStorage) |
-| `finance` | `FinanceView` | No | Multi-screen layout (10 screens, migration 0119 pending) |
-| `hiring` | `HiringView` | No | Evidence-based recruitment (migration 0118) |
-| `hiring/candidates/:candidateId` | `CandidateDetailView` | No | |
-| `hiring/postings/:postingId` | `JobPostingDetailView` | No | |
-| `support` | `SupportView` | No | Real feature |
-| `support/requests` | `SupportRequestsList` | No | |
-| `support/requests/:ticketId` | `SupportTicketDetail` | No | |
-| `support/admin` | `SupportAdminView` | No | Admin-gated in view |
-| `support/admin/exports` | `ExportAuditView` | No | Admin-gated in view |
-| `support/admin/:ticketId` | `SupportAdminTicket` | No | |
-| `planning` | `PlanningLayout` | No | Nested layout (see below) |
-| `settings` | `SettingsLayout` | No | Nested layout (see below) |
-| `documents` | `DocumentsLayout` | No | Nested layout (see below) |
+| Path                             | Component              | Gated? | Notes                                                    |
+| -------------------------------- | ---------------------- | ------ | -------------------------------------------------------- |
+| `home`                           | `HomeView`             | No     | Own production variant                                   |
+| `advisor`                        | `AdvisorView`          | No     | Own production variant                                   |
+| `workflows`                      | `WorkflowsView`        | No     | Handles both modes itself                                |
+| `workflows/:slug`                | `FlowRunner`           | No     |                                                          |
+| `cases`                          | `CasesView`            | No     | Real persistence in production                           |
+| `cases/:caseId`                  | `CaseDetailView`       | No     |                                                          |
+| `employees`                      | `EmployeesView`        | No     | Real persistence in production                           |
+| `employees/:employeeId`          | `EmployeeProfileView`  | No     |                                                          |
+| `compliance`                     | `ComplianceView`       | No     | Real persistence in production                           |
+| `policies`                       | `PoliciesView`         | No     | Real persistence in production                           |
+| `analytics`                      | `AnalyticsView`        | No     | Live aggregation in production                           |
+| `knowledge`                      | `KnowledgeView`        | No     | Real content (legal reference)                           |
+| `knowledge/:slug`                | `GuideView`            | No     | Reference guides                                         |
+| `communications`                 | `CommunicationsView`   | No     | Handles both modes (migration 0040)                      |
+| `compensation`                   | `CompensationView`     | No     | Handles both modes (migration 0039)                      |
+| `wellbeing`                      | `WellbeingView`        | No     | Handles both modes (migration 0041)                      |
+| `comms`                          | `CommsView`            | No     | Multi-screen layout (8 screens, localStorage)            |
+| `finance`                        | `FinanceView`          | No     | Multi-screen layout (10 screens, migration 0119 pending) |
+| `hiring`                         | `HiringView`           | No     | Evidence-based recruitment (migration 0118)              |
+| `hiring/candidates/:candidateId` | `CandidateDetailView`  | No     |                                                          |
+| `hiring/postings/:postingId`     | `JobPostingDetailView` | No     |                                                          |
+| `support`                        | `SupportView`          | No     | Real feature                                             |
+| `support/requests`               | `SupportRequestsList`  | No     |                                                          |
+| `support/requests/:ticketId`     | `SupportTicketDetail`  | No     |                                                          |
+| `support/admin`                  | `SupportAdminView`     | No     | Admin-gated in view                                      |
+| `support/admin/exports`          | `ExportAuditView`      | No     | Admin-gated in view                                      |
+| `support/admin/:ticketId`        | `SupportAdminTicket`   | No     |                                                          |
+| `planning`                       | `PlanningLayout`       | No     | Nested layout (see below)                                |
+| `settings`                       | `SettingsLayout`       | No     | Nested layout (see below)                                |
+| `documents`                      | `DocumentsLayout`      | No     | Nested layout (see below)                                |
 
 [src/app/appViews.tsx:71-237]()
 
-## `gated()` Wrapper and `ModeGate`
+## Per-View Mode Dispatch and Empty States
 
-The `gated()` function wraps a fixture-driven view in `ModeGate`:
+Each workspace module ships a demo view and a `*ProductionView` — the route table points at a single entry that dispatches on `useWorkspaceMode().mode` internally. There is no route-level gate anymore; the earlier `gated()`/`ModeGate` wrapper has been removed from `appViews.tsx`.
 
-```typescript
-function gated(view: ReactNode) {
-  return <ModeGate>{view}</ModeGate>
-}
-```
+When a production workspace has no data yet, views render shared empty-state primitives — `ProductionEmptyState` (module-level empty card) and `ModuleEmptyBlock` (in-view empty block) — rather than fixture content:
 
-[src/app/appViews.tsx:23-25]()
+[src/features/app/workspaceMode/ProductionEmptyState.tsx](), [src/features/app/workspaceMode/ModuleEmptyBlock.tsx]()
 
-`ModeGate` reads the current workspace mode from `useWorkspaceMode()`. In **demo** mode, it renders the child view unchanged. In **production** mode, it renders `ProductionEmptyState` — a shared placeholder that shows the module name and links to Settings where the toggle lives.
-
-[src/features/app/workspaceMode/ModeGate.tsx:20-29]()
-
-The module title is resolved via `moduleLabelFor(pathname)`, which maps the first `/app/<segment>` to a `Bi` label from `VIEW_LABELS`:
+The module title for empty states is resolved via `moduleLabelFor(pathname)`, which maps the first `/app/<segment>` to a `Bi` label from `VIEW_LABELS`:
 
 [src/features/app/shell/navLabels.ts:59-64]()
 
-`ProductionEmptyState` displays an empty-state card explaining "Why is this empty?" and links to `/app/settings`:
+No routes are gated anymore — every module handles both modes. Document Studio, repository/detail, Advisor Memory, and Signing all have real production-backed behaviour; the legacy hr-library gallery redirects to Document Studio in production via `HrLibraryRoute`. Communications, Compensation, and Wellbeing dispatch on workspace mode internally (migrations 0039–0041).
 
-[src/features/app/workspaceMode/ProductionEmptyState.tsx:13-47]()
+[src/app/appViews.tsx:30-42]()
 
-### Gating Lifecycle
-
-**Diagram: how a view transitions from gated to ungated:**
-
-```mermaid
-stateDiagram-v2
-    state "gated(view) in appViews.tsx" as Gated
-    state "ModeGate checks useWorkspaceMode()" as Check
-    state "Demo mode: render view as-is" as Demo
-    state "Production mode: ProductionEmptyState" as ProdEmpty
-    state "View handles both modes itself" as Ungated
-
-    Gated --> Check
-    Check --> Demo: "mode === 'demo'"
-    Check --> ProdEmpty: "mode === 'production'"
-
-    note right of Ungated
-        Remove gated() wrapper when module
-        gains real Supabase persistence.
-        View dispatches on mode internally.
-    end note
-```
-
-Currently gated views (wrapped in `gated()`) are limited to nested children of `DocumentsLayout` and `SettingsLayout`:
-- `RepositoryScreen` (documents index)
-- `TemplatesView` (HR library tab)
-- `SigningScreen`
-- `DocumentDetailScreen`
-- `MemoryLayout` (under settings/memory)
-
-[src/app/appViews.tsx:156-164](), [src/app/appViews.tsx:142-149]()
-
-Views that were previously gated but now handle both modes themselves include `CommunicationsView`, `CompensationView`, and `WellbeingView` (ungated via migrations 0039–0041).
-
-[src/app/appViews.tsx:111-118]()
-
-Sources: [src/app/appViews.tsx:9-22](), [src/features/app/workspaceMode/ModeGate.tsx:1-29]()
+Sources: [src/app/appViews.tsx:9-22](), [src/features/app/workspaceMode/ProductionEmptyState.tsx](), [src/features/app/workspaceMode/ModuleEmptyBlock.tsx]()
 
 ## Nested Layouts
 
@@ -323,9 +285,9 @@ Five workspace routes use nested layout components that provide a tab strip and 
 
 Wraps `/app/planning` with a Tasks / Calendar tab strip. The index route redirects to `/app/planning/tasks`.
 
-| Sub-route | Component |
-|---|---|
-| `tasks` | `TasksView` |
+| Sub-route  | Component      |
+| ---------- | -------------- |
+| `tasks`    | `TasksView`    |
 | `calendar` | `CalendarView` |
 
 [src/features/app/views/planning/PlanningLayout.tsx:1-51](), [src/app/appViews.tsx:125-133]()
@@ -334,13 +296,13 @@ Wraps `/app/planning` with a Tasks / Calendar tab strip. The index route redirec
 
 Wraps `/app/settings` with General / Memory tabs. The memory sub-tree is gated (demo-only) and uses its own nested `MemoryLayout`:
 
-| Sub-route | Component |
-|---|---|
-| (index) | `SettingsView` |
-| `memory` | `MemoryLayout` (gated) |
-| `memory/people/:personId` | `PersonMemoryView` |
-| `memory/cases/:caseId` | `CaseMemoryView` |
-| `memory/conversations/:threadId` | `ChatRecallView` |
+| Sub-route                        | Component              |
+| -------------------------------- | ---------------------- |
+| (index)                          | `SettingsView`         |
+| `memory`                         | `MemoryLayout` (gated) |
+| `memory/people/:personId`        | `PersonMemoryView`     |
+| `memory/cases/:caseId`           | `CaseMemoryView`       |
+| `memory/conversations/:threadId` | `ChatRecallView`       |
 
 [src/features/app/views/settings/SettingsLayout.tsx:1-52](), [src/app/appViews.tsx:134-151]()
 
@@ -348,15 +310,15 @@ Wraps `/app/settings` with General / Memory tabs. The memory sub-tree is gated (
 
 Wraps `/app/documents` with three tabs: HR Library, Document Library, Document Studio. Also mounts `DoclibProvider` and a "Viewing as" role selector bar.
 
-| Sub-route | Component | Gated? |
-|---|---|---|
-| (index) | `RepositoryScreen` | Yes |
-| `hr-library` | `TemplatesView` | Yes |
-| `studio` | `StudioScreen` | No |
-| `templates/:tid` | `TemplateDetailScreen` | No |
-| `generate/:templateId` | `GenerateScreen` | No |
-| `sign/:envelopeId` | `SigningScreen` | Yes |
-| `:docId` | `DocumentDetailScreen` | Yes |
+| Sub-route              | Component              | Gated? |
+| ---------------------- | ---------------------- | ------ |
+| (index)                | `RepositoryScreen`     | Yes    |
+| `hr-library`           | `TemplatesView`        | Yes    |
+| `studio`               | `StudioScreen`         | No     |
+| `templates/:tid`       | `TemplateDetailScreen` | No     |
+| `generate/:templateId` | `GenerateScreen`       | No     |
+| `sign/:envelopeId`     | `SigningScreen`        | Yes    |
+| `:docId`               | `DocumentDetailScreen` | Yes    |
 
 [src/features/app/documents/DocumentsLayout.tsx:86-102](), [src/app/appViews.tsx:152-165]()
 
@@ -368,16 +330,16 @@ The `DocumentsLayout` wraps all children in `DoclibProvider`, which loads the do
 
 Wraps `/app/comms` with an eight-screen tab strip for the Communications Platform. The index route redirects to `/app/comms/overview`. Each screen is lazy-loaded and consumes `useCommsData()`.
 
-| Sub-route | Component |
-|---|---|
-| `overview` | `CommsOverview` |
-| `initiatives` | `CommsInitiatives` |
-| `content` | `CommsContentCalendar` |
-| `relationships` | `CommsRelationships` |
-| `engagement` | `CommsEngagement` |
-| `intelligence` | `CommsIntelligence` |
-| `results` | `CommsResults` |
-| `settings` | `CommsSettings` |
+| Sub-route       | Component              |
+| --------------- | ---------------------- |
+| `overview`      | `CommsOverview`        |
+| `initiatives`   | `CommsInitiatives`     |
+| `content`       | `CommsContentCalendar` |
+| `relationships` | `CommsRelationships`   |
+| `engagement`    | `CommsEngagement`      |
+| `intelligence`  | `CommsIntelligence`    |
+| `results`       | `CommsResults`         |
+| `settings`      | `CommsSettings`        |
 
 [src/features/app/views/comms/CommsLayout.tsx:1-60](), [src/app/appViews.tsx:153-167]()
 
@@ -385,18 +347,18 @@ Wraps `/app/comms` with an eight-screen tab strip for the Communications Platfor
 
 Wraps `/app/finance` with a ten-screen tab strip for the Finance workspace. The index route redirects to `/app/finance/overview`. Each screen is lazy-loaded and consumes `useFinanceData()`. Payroll screen is admin-restricted in production mode.
 
-| Sub-route | Component |
-|---|---|
-| `overview` | `FinanceOverview` |
+| Sub-route      | Component             |
+| -------------- | --------------------- |
+| `overview`     | `FinanceOverview`     |
 | `transactions` | `FinanceTransactions` |
-| `sales` | `FinanceSales` |
-| `purchases` | `FinancePurchases` |
-| `payroll` | `FinancePayroll` |
-| `accounting` | `FinanceAccounting` |
-| `plans` | `FinancePlans` |
-| `treasury` | `FinanceTreasury` |
-| `tax` | `FinanceTax` |
-| `evidence` | `FinanceEvidence` |
+| `sales`        | `FinanceSales`        |
+| `purchases`    | `FinancePurchases`    |
+| `payroll`      | `FinancePayroll`      |
+| `accounting`   | `FinanceAccounting`   |
+| `plans`        | `FinancePlans`        |
+| `treasury`     | `FinanceTreasury`     |
+| `tax`          | `FinanceTax`          |
+| `evidence`     | `FinanceEvidence`     |
 
 [src/features/app/views/finance/FinanceView.tsx](), [src/app/appViews.tsx:168-184]()
 
@@ -404,13 +366,13 @@ Wraps `/app/finance` with a ten-screen tab strip for the Finance workspace. The 
 
 Several `Navigate` elements handle renamed or restructured routes:
 
-| Legacy Path | Redirect Target | Reason |
-|---|---|---|
+| Legacy Path      | Redirect Target             | Reason                               |
+| ---------------- | --------------------------- | ------------------------------------ |
 | `/app/templates` | `/app/documents/hr-library` | Templates moved into DocumentsLayout |
-| `/app/reports` | `/app/analytics` | Renamed to analytics |
-| `/app/tasks` | `/app/planning/tasks` | Moved under PlanningLayout |
-| `/app/calendar` | `/app/planning/calendar` | Moved under PlanningLayout |
-| `/app/memory` | `/app/settings/memory` | Moved under SettingsLayout |
+| `/app/reports`   | `/app/analytics`            | Renamed to analytics                 |
+| `/app/tasks`     | `/app/planning/tasks`       | Moved under PlanningLayout           |
+| `/app/calendar`  | `/app/planning/calendar`    | Moved under PlanningLayout           |
+| `/app/memory`    | `/app/settings/memory`      | Moved under SettingsLayout           |
 
 All redirects use `replace` to avoid polluting browser history.
 
@@ -431,7 +393,7 @@ The English locale uses unprefixed paths (`/about`), while French uses `/fr` wit
 
 [src/seo/routes.ts:376-382]()
 
-Beyond the 14 static routes, the registry also generates pages for 26 legal policy documents, help centre articles, and editorial articles (blog + guides) via `allPublicPages()`:
+Beyond the 20 static routes, the registry also generates pages for 26 legal policy documents, help centre articles, and editorial articles (blog + guides) via `allPublicPages()`:
 
 [src/seo/routes.ts:319-369]()
 
@@ -456,6 +418,7 @@ graph TD
 [src/app/appSurface.tsx:56-68](), [src/features/app/AppProviders.tsx:25-43]()
 
 Key ordering constraints:
+
 - `AuthProvider` must be outermost (other providers read session)
 - `PlanProvider` reads the signed-in account's plan from `profiles`
 - `WorkspaceModeProvider` reads the session to resolve demo/production toggle

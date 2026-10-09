@@ -31,9 +31,7 @@ The following files were used as context for generating this wiki page:
 
 </details>
 
-
-
-The Dutiva workspace contains **18+ feature modules** beyond the AI Advisor and Document Management systems covered in earlier pages. Each module follows a consistent **phased rollout pattern**: a demo mode renders rich fixture data (the "Northgate Logistics Inc." diorama from `src/data/`), while production mode reads and writes real Supabase tables through a per-module `productionApi.ts` boundary file. The mode dispatch happens either via the route-level `ModeGate` wrapper or inside the view component itself.
+The Dutiva workspace contains **29 feature-module directories** under `src/features/app/views/` — including the AI Advisor, Document Management (`templates`), and `chatwidgets` showcase covered on their own pages. Each module follows a consistent **phased rollout pattern**: a demo mode renders rich fixture data (the "Northgate Logistics Inc." diorama from `src/data/`), while production mode reads and writes real Supabase tables through a per-module `productionApi.ts` boundary file. The mode dispatch happens inside each view component — modules render a `*ProductionView` (or their own mode-aware variant) against real tables, falling back to empty-state primitives when the org has no records yet.
 
 Two larger workspace modules — **Communications Platform** (`/app/comms`) and **Finance** (`/app/finance`) — follow a multi-screen layout pattern with their own data providers, context, bilingual message catalogues, and shared bulk-import adapters. These modules are integration-led: they connect to external accounting, payroll, and publishing systems rather than replacing them.
 
@@ -42,28 +40,21 @@ This page provides a high-level map of all workspace modules, their rollout stat
 - **[Employees, Cases & HR Records](#10.1)** — the Employees and Cases modules with their production persistence layers, profile views, org chart, and case detail tabs.
 - **[Planning, Settings & Other Modules](#10.2)** — Tasks, Calendar, Policies, Settings, Memory, Home, Communications, Compensation, Wellbeing, Knowledge, and the global Search overlay.
 
-## Module Routing and Gating
+## Module Routing and Mode Dispatch
 
-All workspace modules are lazy-loaded through `React.lazy()` in the route table at `appViews.tsx`. The `gated()` helper wraps fixture-only views in `ModeGate`, which renders a `ProductionEmptyState` placeholder in production mode. Modules that have gained real persistence dispatch on `useWorkspaceMode().mode` internally and no longer use the gate.
+All workspace modules are lazy-loaded through `React.lazy()` in the route table at `appViews.tsx`. There is no route-level gate: every module handles both modes itself. Fixture-backed surfaces decide their production/demo behaviour within the view or its mode-aware dependencies — Home and Advisor have production variants; Knowledge, Settings, Document Studio, repository/detail, Advisor Memory, and Signing have real production-backed behaviour; the legacy hr-library gallery redirects to Document Studio in production via `HrLibraryRoute`.
 
-[src/app/appViews.tsx:23-25]()
-[src/features/app/workspaceMode/ModeGate.tsx:20-29]()
+[src/app/appViews.tsx:30-42]()
 
-**Route-level gating** (via `gated()`) applies to modules that still lack production persistence — currently only the Memory sub-routes and several Document Library screens:
-
-[src/app/appViews.tsx:142-143]()
-[src/app/appViews.tsx:156-163]()
-
-**Self-dispatching** modules check `workspaceMode` in their root component and render their own `*ProductionView` variant. This list includes Employees, Cases, Compliance, Policies, Tasks, Calendar, Analytics, Communications, Compensation, Wellbeing, Home, Comms Platform, Finance, and Hiring:
+**Self-dispatching** modules check `workspaceMode` in their root component and render their own `*ProductionView` variant. This includes Employees, Cases, Compliance, Policies, Tasks, Calendar, Analytics, Communications, Compensation, Wellbeing, Home, Comms Platform, Finance, Hiring, CRM, Revenue, Operations, Governance, Security, Specialists, and the Memory screens:
 
 [src/app/appViews.tsx:79-118]()
 
-**Ungated** modules render real content in both modes: Home (own production variant), Advisor (own variant), Knowledge (reference guides + guidance panel are real content), Settings (hosts the mode toggle), Workflows (guided flows are real), and Support:
+**Empty production data** renders `ProductionEmptyState` (module-level) or `ModuleEmptyBlock` (in-view) primitives rather than fixtures — a fresh production workspace is intentionally empty, and Home adds a five-step setup path on top (see [Workspace Mode & Provider Stack](#2.3)):
 
-[src/app/appViews.tsx:72-77]()
-[src/app/appViews.tsx:97-101]()
+[src/features/app/workspaceMode/ProductionEmptyState.tsx](), [src/features/app/workspaceMode/ModuleEmptyBlock.tsx](), [src/features/app/views/home/HomeProductionEmptyState.tsx]()
 
-Sources: [src/app/appViews.tsx:1-166](), [src/features/app/workspaceMode/ModeGate.tsx:1-29](), [src/features/app/workspaceMode/ProductionEmptyState.tsx:1-47]()
+Sources: [src/app/appViews.tsx:1-166](), [src/features/app/workspaceMode/ProductionEmptyState.tsx:1-47]()
 
 ### Module routing map
 
@@ -97,13 +88,24 @@ graph TD
     MEML --> MEMR["ChatRecallView"]
 
     R --> COMMS["/app/communications\nCommunicationsView"]
-    R --> COMMS2["/app/comms\nCommsView (8 screens)"]
+    R --> COMMS2["/app/comms\nCommsLayout (10 screens)"]
     R --> COMPN["/app/compensation\nCompensationView"]
     R --> WELL["/app/wellbeing\nWellbeingView"]
-    R --> WF["/app/workflows\nWorkflowsView"]
-    R --> FIN["/app/finance\nFinanceView (10 screens)"]
-    R --> HIRE["/app/hiring\nHiringView"]
+    R --> WF["/app/workflows\nWorkflowsView + FlowRunner"]
+    R --> FIN["/app/finance\nFinanceLayout (15 screens)"]
+    R --> HIRE["/app/hiring\nHiringView + detail views"]
+    R --> SUP["/app/support\nSupportView + admin screens"]
+    R --> CRM["/app/crm\nCrmWorkspace"]
+    R --> REV["/app/revenue\nRevenueLayout (3 screens)"]
+    R --> OPS["/app/operations\nOperationsLayout (5 screens)"]
+    R --> GOV["/app/governance\nGovernanceLayout (5 screens)"]
+    R --> SEC["/app/security\nSecurityLayout (5 screens)"]
+    R --> SPEC["/app/specialists\nSpecialistsLayout (3 screens)"]
+    R --> DOCS["/app/documents\nhr-library, studio, generate,\nsign, detail screens"]
+    R --> WID["/app/chat-widgets\nChatWidgetsView (showcase)"]
 ```
+
+Not shown: redirect loaders (`/app/tasks` → `/app/planning/tasks`, `/app/calendar` → `/app/planning/calendar`, `/app/memory` → `/app/settings/memory`, `/app/templates` → `/app/documents/hr-library`, `/app/reports` → `/app/analytics`) and detail/param routes (`/app/knowledge/:slug`, `/app/workflows/:slug`, `/app/hiring/candidates/:candidateId`, `/app/hiring/postings/:postingId`, `/app/support/*` admin sub-routes).
 
 Sources: [src/app/appViews.tsx:71-237]()
 
@@ -112,7 +114,7 @@ Sources: [src/app/appViews.tsx:71-237]()
 Every workspace module follows a three-layer architecture:
 
 1. **Demo view** — renders fixture data from `src/data/` (the `employees`, `cases`, `tasks`, etc. arrays). This is the "Northgate Logistics Inc." diorama that every visitor sees before signing in.
-2. **Production view** — a leaner variant (`*ProductionView`) that reads real rows from Supabase through the module's `productionApi.ts` boundary. Only rendered for signed-in admins who have toggled to production mode.
+2. **Production view** — a leaner variant (`*ProductionView`) that reads real rows from Supabase through the module's `productionApi.ts` boundary. Rendered for signed-in workspace members (platform admins or active org members) who have toggled to production mode.
 3. **`productionApi.ts`** — a self-contained data boundary file per module. Each exports typed async functions (`listX`, `addX`, `removeX`, etc.) that call `supabase.from(table)` with Zod validation. These files throw on failure (unlike the workspace-mode API which degrades silently).
 
 The `WorkspaceModeProvider` resolves the active mode and exposes `organizationId` for scoping every production query.
@@ -139,19 +141,19 @@ Sources: [src/features/app/views/employees/EmployeesView.tsx:27-31](), [src/feat
 
 Eleven modules have `productionApi.ts` files. Each follows the same contract: org-scoped queries, throw-on-failure semantics. The HR modules use Zod-validated Supabase rows; the Communications Platform and Finance modules use a context-provider pattern with localStorage demo persistence and Supabase production persistence.
 
-| Module | `productionApi.ts` path | Supabase Table(s) | Key Exports |
-|--------|------------------------|-------------------|-------------|
-| Employees | `views/employees/productionApi.ts` | `employees`, `hr_employee_notes`, `hr_expiry_records`, `hr_leaves` | `listEmployees`, `addEmployee`, `removeEmployee`, `getEmployee`, `updateEmployeeStatus`, `listEmployeeNotes`, `addEmployeeNote`, `listExpiryRecords`, `listLeaves`, `addLeave`, `endLeave` |
-| Cases | `views/cases/productionApi.ts` | `hr_cases`, `hr_case_notes` | `listCases`, `addCase`, `updateCaseStatus`, `removeCase`, `getCase`, `listCaseNotes`, `addCaseNote` |
-| Tasks | `views/tasks/productionApi.ts` | `compliance_tasks` | `listTasks`, `addTask`, `addProbationReviewTask`, `toggleTaskDone`, `removeTask` |
-| Compliance | `views/compliance/productionApi.ts` | `compliance_findings`, `hr_obligations` | `listFindings`, `addFinding`, `setFindingResolved`, `removeFinding`, `countOpenFindings`, `listObligations`, `addObligation` |
-| Policies | `views/policies/productionApi.ts` | `hr_policies` | `listPolicies`, `addPolicy`, `setPolicyStatus`, `removePolicy` |
-| Communications | `views/communications/productionApi.ts` | `hr_communications` | `listCommunications`, `addCommunication`, `markCommunicationSent`, `removeCommunication` |
-| Compensation | `views/compensation/productionApi.ts` | `hr_compensation_records` | `listCompensationRecords`, `addCompensationRecord`, `removeCompensationRecord`, `deltaFromMidpoint` |
-| Wellbeing | `views/wellbeing/productionApi.ts` | `hr_wellbeing_initiatives` | `listInitiatives`, `addInitiative`, `setInitiativeStatus`, `removeInitiative`, `overdueReviews` |
-| Analytics | `views/analytics/productionApi.ts` | `compliance_score_snapshots` | `listScoreSnapshots`, `upsertScoreSnapshot` |
-| Comms Platform | `views/comms/data/productionApi.ts` | localStorage (no migration yet) | `loadCommsState`, `listInitiatives`, `addInitiative`, `updateInitiative`, `removeInitiative`, `listObjectives`, `addObjective`, `updateObjective`, `removeObjective`, `listContentItems`, `addContentItem`, `updateContentItem`, `removeContentItem`, `transitionDeliveryStatus`, `addSource`, `removeSource`, `addCoverageItem`, `removeCoverageItem`, `addSubmission`, `removeSubmission`, `addFeed`, `syncFeed`, `addContact`, `updateContact`, `removeContact`, `addOrganization`, `updateOrganization`, `removeOrganization`, `addInteraction`, `removeInteraction`, `addPolicyFile`, `removePolicyFile`, `addIssue`, `updateIssue`, `removeIssue`, `addMetric`, `updateMetric`, `removeMetric`, `addIntegration`, `updateIntegration`, `removeIntegration`, `addExecutionEvent` |
-| Finance | `views/finance/data/productionApi.ts` | 32 `finance_*` tables (migration 0119) | `loadFinanceState`, `addInvoice`, `addSpendRequest`, `addJournal`, `transitionPayRunStatus`, `settlePayrollLiability`, `addTaxObligation`, `addBudget`, `reviseBudget`, `addTaxScenario`, `addScenario`, `addForecast`, `addReserveGoal`, `addBankAccount`, `addLedgerAccount`, `addParty`, `addSubscription`, `importBankStatement`, `deleteImportSession`, `runAutoCategorize`, `seedDefaultCategoryRules`, `addCategoryRule`, `updateCategoryRule`, `removeCategoryRule`, `updateAiImportSettings`, `buildExportBundles` |
+| Module         | `productionApi.ts` path                 | Supabase Table(s)                                                  | Key Exports                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| -------------- | --------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Employees      | `views/employees/productionApi.ts`      | `employees`, `hr_employee_notes`, `hr_expiry_records`, `hr_leaves` | `listEmployees`, `addEmployee`, `removeEmployee`, `getEmployee`, `updateEmployeeStatus`, `listEmployeeNotes`, `addEmployeeNote`, `listExpiryRecords`, `listLeaves`, `addLeave`, `endLeave`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Cases          | `views/cases/productionApi.ts`          | `hr_cases`, `hr_case_notes`                                        | `listCases`, `addCase`, `updateCaseStatus`, `removeCase`, `getCase`, `listCaseNotes`, `addCaseNote`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Tasks          | `views/tasks/productionApi.ts`          | `compliance_tasks`                                                 | `listTasks`, `addTask`, `addProbationReviewTask`, `toggleTaskDone`, `removeTask`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Compliance     | `views/compliance/productionApi.ts`     | `compliance_findings`, `hr_obligations`                            | `listFindings`, `addFinding`, `setFindingResolved`, `removeFinding`, `countOpenFindings`, `listObligations`, `addObligation`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Policies       | `views/policies/productionApi.ts`       | `hr_policies`                                                      | `listPolicies`, `addPolicy`, `setPolicyStatus`, `removePolicy`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Communications | `views/communications/productionApi.ts` | `hr_communications`                                                | `listCommunications`, `addCommunication`, `markCommunicationSent`, `removeCommunication`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Compensation   | `views/compensation/productionApi.ts`   | `hr_compensation_records`                                          | `listCompensationRecords`, `addCompensationRecord`, `removeCompensationRecord`, `deltaFromMidpoint`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Wellbeing      | `views/wellbeing/productionApi.ts`      | `hr_wellbeing_initiatives`                                         | `listInitiatives`, `addInitiative`, `setInitiativeStatus`, `removeInitiative`, `overdueReviews`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Analytics      | `views/analytics/productionApi.ts`      | `compliance_score_snapshots`                                       | `listScoreSnapshots`, `upsertScoreSnapshot`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| Comms Platform | `views/comms/data/productionApi.ts`     | localStorage (no migration yet)                                    | `loadCommsState`, `listInitiatives`, `addInitiative`, `updateInitiative`, `removeInitiative`, `listObjectives`, `addObjective`, `updateObjective`, `removeObjective`, `listContentItems`, `addContentItem`, `updateContentItem`, `removeContentItem`, `transitionDeliveryStatus`, `addSource`, `removeSource`, `addCoverageItem`, `removeCoverageItem`, `addSubmission`, `removeSubmission`, `addFeed`, `syncFeed`, `addContact`, `updateContact`, `removeContact`, `addOrganization`, `updateOrganization`, `removeOrganization`, `addInteraction`, `removeInteraction`, `addPolicyFile`, `removePolicyFile`, `addIssue`, `updateIssue`, `removeIssue`, `addMetric`, `updateMetric`, `removeMetric`, `addIntegration`, `updateIntegration`, `removeIntegration`, `addExecutionEvent` |
+| Finance        | `views/finance/data/productionApi.ts`   | 32 `finance_*` tables (migration 0119)                             | `loadFinanceState`, `addInvoice`, `addSpendRequest`, `addJournal`, `transitionPayRunStatus`, `settlePayrollLiability`, `addTaxObligation`, `addBudget`, `reviseBudget`, `addTaxScenario`, `addScenario`, `addForecast`, `addReserveGoal`, `addBankAccount`, `addLedgerAccount`, `addParty`, `addSubscription`, `importBankStatement`, `deleteImportSession`, `runAutoCategorize`, `seedDefaultCategoryRules`, `addCategoryRule`, `updateCategoryRule`, `removeCategoryRule`, `updateAiImportSettings`, `buildExportBundles`                                                                                                                                                                                                                                                           |
 
 Sources: [src/features/app/views/employees/productionApi.ts:1-405](), [src/features/app/views/cases/productionApi.ts:1-60](), [src/features/app/views/tasks/productionApi.ts:1-93](), [src/features/app/views/compliance/productionApi.ts:1-132](), [src/features/app/views/policies/productionApi.ts:1-107](), [src/features/app/views/communications/productionApi.ts:1-99](), [src/features/app/views/compensation/productionApi.ts:1-118](), [src/features/app/views/wellbeing/productionApi.ts:1-148](), [src/features/app/views/analytics/productionApi.ts:1-74](), [src/features/app/views/comms/data/productionApi.ts:1-552](), [src/features/app/views/finance/data/productionApi.ts:1-622]()
 
@@ -203,24 +205,38 @@ For details, see [Planning, Settings & Other Modules](#10.2).
 [src/features/app/views/wellbeing/WellbeingView.tsx:28-31]()
 [src/features/app/views/wellbeing/productionApi.ts:4-20]()
 
-### Multi-Screen Workspace Modules: Comms Platform & Finance
+### Multi-Screen Workspace Modules
 
-Two workspace modules follow a different pattern from the single-view modules above. Each has its own layout component, a multi-screen route tree, a dedicated data context/provider, and bilingual message catalogues. Both are **integration-led** — they connect to external systems rather than replacing them.
+Seven workspace modules follow a different pattern from the single-view modules above. Each has its own layout component, a multi-screen route tree, a dedicated data context/provider (`*DataContext`/`*DataProvider`/`use*Data`), and bilingual message catalogues:
+
+| Module      | Layout                | Screens | Route root         |
+| ----------- | --------------------- | ------- | ------------------ |
+| Comms       | `CommsLayout`         | 10      | `/app/comms`       |
+| Finance     | `FinanceLayout`       | 15      | `/app/finance`     |
+| Revenue     | `RevenueLayout`       | 3       | `/app/revenue`     |
+| Operations  | `OperationsLayout`    | 5       | `/app/operations`  |
+| Governance  | `GovernanceLayout`    | 5       | `/app/governance`  |
+| Security    | `SecurityLayout`      | 5       | `/app/security`    |
+| Specialists | `SpecialistsLayout`   | 3       | `/app/specialists` |
+
+The two largest are detailed below; the business-operations five (Revenue, Operations, Governance, Security, Specialists) share the same Demo/Production `*View` self-dispatch and provider architecture at smaller scale.
 
 #### Communications Platform (`/app/comms`)
 
-The Comms Platform is a planning-and-approval workspace for internal communications. It manages initiatives, content calendar, stakeholder relationships, engagement tracking, intelligence feeds (RSS/Atom), and results reporting. Eight screens are nested under `CommsLayout`:
+The Comms Platform is a planning-and-approval workspace for internal communications. It manages initiatives, content calendar, stakeholder relationships, engagement tracking, intelligence feeds (RSS/Atom), and results reporting. Ten screens are nested under `CommsLayout`:
 
-| Screen | Route | Purpose |
-|--------|-------|---------|
-| Overview | `/app/comms/overview` | Initiative summary, active campaigns, coverage, recent activity log |
-| Initiatives | `/app/comms/initiatives` | Create/edit/pause communications initiatives and objectives |
-| Content Calendar | `/app/comms/content` | Content items with delivery status tracking and Markdown body support |
-| Relationships | `/app/comms/relationships` | Stakeholder and audience mapping; bulk import contacts and organizations |
-| Engagement | `/app/comms/engagement` | Engagement metrics and outreach tracking |
-| Intelligence | `/app/comms/intelligence` | RSS/Atom feed monitoring, policy files, and issue tracking |
-| Results | `/app/comms/results` | Submission tracking, metrics, coverage, and outcome reporting |
-| Settings | `/app/comms/settings` | Feed sources, coverage items, integrations, usage controls, claims, and approvals |
+| Screen           | Route                      | Purpose                                                                           |
+| ---------------- | -------------------------- | --------------------------------------------------------------------------------- |
+| Overview         | `/app/comms/overview`      | Initiative summary, active campaigns, coverage, recent activity log               |
+| Initiatives      | `/app/comms/initiatives`   | Create/edit/pause communications initiatives and objectives                       |
+| Content Calendar | `/app/comms/content`       | Content items with delivery status tracking and Markdown body support             |
+| Relationships    | `/app/comms/relationships` | Stakeholder and audience mapping; bulk import contacts and organizations          |
+| Segments         | `/app/comms/segments`      | Audience segment definitions                                                      |
+| Engagement       | `/app/comms/engagement`    | Engagement metrics and outreach tracking                                          |
+| Intelligence     | `/app/comms/intelligence`  | RSS/Atom feed monitoring, policy files, and issue tracking                        |
+| Results          | `/app/comms/results`       | Submission tracking, metrics, coverage, and outcome reporting                     |
+| Analytics        | `/app/comms/analytics`     | Aggregate performance views over comms data                                       |
+| Settings         | `/app/comms/settings`      | Feed sources, coverage items, integrations, usage controls, claims, and approvals |
 
 The data layer (`views/comms/data/`) provides `CommsDataContext`, `CommsDataProvider`, `useCommsData`, typed fixtures, and a `productionApi.ts` with localStorage persistence. Bulk-import adapters live in `views/comms/bulkImport/` and reuse the shared `BulkImportWizard`. External publishing, ad execution, and AI drafting are intentionally out of scope. No Supabase migration exists yet — production mode uses localStorage.
 
@@ -228,29 +244,37 @@ Sources: [src/features/app/views/comms/CommsView.tsx:1-20](), [src/features/app/
 
 #### Finance (`/app/finance`)
 
-The Finance workspace is an integration-led financial management module for Canadian SMBs (Ontario and Québec initially). It answers: what do we own and owe, what money is available, what must be paid/collected/filed, what can we afford, and how will decisions affect the business. Ten screens are nested under `FinanceLayout`:
+The Finance workspace is an integration-led financial management module for Canadian SMBs (Ontario and Québec initially). It answers: what do we own and owe, what money is available, what must be paid/collected/filed, what can we afford, and how will decisions affect the business. Fifteen screens are nested under `FinanceLayout`:
 
-| Screen | Route | Purpose |
-|--------|-------|---------|
-| Overview | `/app/finance/overview` | AR, AP, burn-rate KPIs, entity summary |
-| Transactions | `/app/finance/transactions` | Bank items, matching, reconciliation |
-| Sales | `/app/finance/sales` | Invoices, credits, AR lifecycle |
-| Purchases | `/app/finance/purchases` | Bills, expenses, spend requests, parties, subscriptions |
-| Payroll | `/app/finance/payroll` | Pay runs, payroll liabilities (admin-restricted in production) |
-| Accounting | `/app/finance/accounting` | Journals, ledger accounts, close periods, books |
-| Plans | `/app/finance/plans` | Budgets, scenarios, forecasts, variance reporting |
-| Treasury | `/app/finance/treasury` | Bank accounts, reserves, holdings, debt |
-| Tax | `/app/finance/tax` | Tax obligations, tax-planning scenarios |
-| Evidence | `/app/finance/evidence` | Receipt upload, review, signed download URLs |
+| Screen        | Route                        | Purpose                                                                                                      |
+| ------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Overview      | `/app/finance/overview`      | AR, AP, burn-rate KPIs, entity summary                                                                       |
+| Entities      | `/app/finance/entities`      | Legal-entity master data                                                                                     |
+| Transactions  | `/app/finance/transactions`  | Bank items, matching, reconciliation                                                                         |
+| Sales         | `/app/finance/sales`         | Invoices, credits, AR lifecycle                                                                              |
+| Purchases     | `/app/finance/purchases`     | Bills, expenses, spend requests, parties, subscriptions                                                      |
+| Payroll       | `/app/finance/payroll`       | Pay runs, payroll liabilities (admin-restricted in production)                                               |
+| Accounting    | `/app/finance/accounting`    | Journals, ledger accounts, close periods, books                                                              |
+| Plans         | `/app/finance/plans`         | Budgets, scenarios, forecasts, variance reporting                                                            |
+| Treasury      | `/app/finance/treasury`      | Bank accounts, reserves, holdings, debt                                                                      |
+| Portfolio     | `/app/finance/portfolio`     | Holdings and investment positions                                                                            |
+| Deals         | `/app/finance/deals`         | Deal pipeline tracking                                                                                       |
+| Governance    | `/app/finance/governance`    | Finance-side governance records                                                                              |
+| Tax           | `/app/finance/tax`           | Tax obligations, tax-planning scenarios                                                                      |
+| Evidence      | `/app/finance/evidence`      | Receipt upload, review, signed download URLs                                                                 |
 | Import/Export | `/app/finance/import-export` | Bank statement and CSV import, auto-categorization, rule suggestions, export bundles, and bulk import wizard |
 
 The data layer (`views/finance/data/`) provides `FinanceDataContext`, `FinanceDataProvider`, `useFinanceData`, typed fixtures, a `productionApi.ts` (localStorage demo), and a full Supabase persistence layer split across:
 
-- `supabaseApi.ts` — full state load, invoice/journal/spend/tax/budget inserts, status transitions
+- `supabaseApi.ts` — full state load, invoice/journal/spend inserts, status transitions (re-exports the planning/create surfaces)
+- `supabaseApiPlanning.ts` — budget, tax-obligation, scenario, and external-action functions (split out under the 800-line budget)
+- `supabaseCreateEntities.ts` / `supabaseCreateInvest.ts` / `supabaseCreatePlanning.ts` — domain-split create helpers
 - `supabaseCreates.ts` — scenario, forecast, reserve, holding, debt, external action, and master-data inserts
+- `supabaseImports.ts` — import-session helpers
 - `supabaseLifecycle.ts` — invoice, bill, journal, bank item, reconciliation, close period, expense transitions
 - `supabaseEvidence.ts` — receipt file storage and signed URL generation
-- `supabaseMappers.ts` — row-to-domain-object mappers
+- `supabaseMappers.ts` / `supabaseTables.ts` — row-to-domain mappers and table-name constants
+- `supabaseAi.ts`, `aiEmbeddings.ts`, `ruleSuggestionAi.ts` — AI-assist surfaces (import analysis, embeddings, rule suggestions)
 - `productionLifecycle.ts` — localStorage lifecycle transitions
 - `useFinanceCreates.ts` — React hook for create/transition callbacks
 - `importExport.ts` — export bundles and CSV download helpers
@@ -260,7 +284,7 @@ The data layer (`views/finance/data/`) provides `FinanceDataContext`, `FinanceDa
 - `aiImportAnalyzer.ts` and `productionAi.ts` — AI-assisted import analysis with rule fallback
 - `bulkImport/bankStatementAdapter.ts`, `entityAdapter.ts`, `transactionAdapter.ts` — `BulkImportWizard` adapters
 
-Migration `0119_add_finance_module.sql` creates 32 `finance_*` tables with org-scoped RLS. The migration is committed but **not yet applied** to the Supabase project — production mode falls back to localStorage until it is applied. Sensitive payroll tables are admin-only at the RLS level and gated by `useWorkspaceMode().memberRole` on the client.
+Migration `0119_add_finance_module.sql` creates 32 `finance_*` tables with org-scoped RLS, extended by the 0171–0178 depth migrations (deals, commitments, capital calls, cash sweeps, document links, notifications, comms log); all applied to the live project (`check:migrations` green). Sensitive payroll tables are admin-only at the RLS level and gated by `useWorkspaceMode().memberRole` on the client.
 
 The product does not provide native accounting, payroll, tax filing, investment execution, or professional advice. The selected accounting system remains authoritative for posted books; the payroll provider remains authoritative for completed pay runs. Dutiva owns budgets, forecasts, review work, approvals, and source-record links.
 
@@ -354,26 +378,34 @@ Sources: [src/data/types.ts:1-148](), [CONVENTIONS.md:17-38]()
 
 ## Module Rollout Status Summary
 
-| Module | Demo | Production | Gating |
-|--------|------|------------|--------|
-| Home | `HomeView` | `HomeProductionView` | Self-dispatch |
-| Employees | `EmployeesDemoView` | `EmployeesProductionView` | Self-dispatch |
-| Cases | `CasesDemoView` | `CasesProductionView` | Self-dispatch |
-| Compliance | `ComplianceDemoView` | `ComplianceProductionView` | Self-dispatch |
-| Policies | `PoliciesDemoView` | `PoliciesProductionView` | Self-dispatch |
-| Tasks | `TasksDemoView` | `TasksProductionView` | Self-dispatch |
-| Calendar | `CalendarView` (demo) | `CalendarProductionView` | Self-dispatch |
-| Analytics | `AnalyticsDemoView` | `AnalyticsProductionView` | Self-dispatch |
-| Communications | `CommunicationsDemoView` | `CommunicationsProductionView` | Self-dispatch |
-| Compensation | `CompensationDemoView` | `CompensationProductionView` | Self-dispatch |
-| Wellbeing | `WellbeingDemoView` | `WellbeingProductionView` | Self-dispatch |
-| Workflows | `WorkflowsView` (mixed) | Guided flows only | Self-dispatch (partial) |
-| Knowledge | `KnowledgeView` | Same (real content) | Ungated |
-| Settings | `SettingsView` | Same (hosts toggle) | Ungated |
-| Memory | `MemoryLayout` + sub-views | `ProductionEmptyState` | `gated()` via `ModeGate` |
-| Hiring | `HiringView` (demo) | `HiringView` (production) | Self-dispatch |
-| Comms Platform | `CommsDemoView` (8 screens) | `CommsProductionView` (localStorage) | Self-dispatch |
-| Finance | `FinanceView` (10 screens, fixtures) | `FinanceView` (Supabase, migration 0119 pending) | Self-dispatch |
+| Module         | Demo                                 | Production                                       | Gating                   |
+| -------------- | ------------------------------------ | ------------------------------------------------ | ------------------------ |
+| Home           | `HomeView`                           | `HomeProductionView`                             | Self-dispatch            |
+| Employees      | `EmployeesDemoView`                  | `EmployeesProductionView`                        | Self-dispatch            |
+| Cases          | `CasesDemoView`                      | `CasesProductionView`                            | Self-dispatch            |
+| Compliance     | `ComplianceDemoView`                 | `ComplianceProductionView`                       | Self-dispatch            |
+| Policies       | `PoliciesDemoView`                   | `PoliciesProductionView`                         | Self-dispatch            |
+| Tasks          | `TasksDemoView`                      | `TasksProductionView`                            | Self-dispatch            |
+| Calendar       | `CalendarView` (demo)                | `CalendarProductionView`                         | Self-dispatch            |
+| Analytics      | `AnalyticsDemoView`                  | `AnalyticsProductionView`                        | Self-dispatch            |
+| Communications | `CommunicationsDemoView`             | `CommunicationsProductionView`                   | Self-dispatch            |
+| Compensation   | `CompensationDemoView`               | `CompensationProductionView`                     | Self-dispatch            |
+| Wellbeing      | `WellbeingDemoView`                  | `WellbeingProductionView`                        | Self-dispatch            |
+| Workflows      | `WorkflowsView` (mixed)              | Guided flows only                                | Self-dispatch (partial)  |
+| Knowledge      | `KnowledgeView`                      | Same (real content)                              | Ungated                  |
+| Settings       | `SettingsView`                       | Same (hosts toggle)                              | Ungated                  |
+| Memory         | `MemoryLayout` + sub-views           | `ProductionEmptyState`                           | `gated()` via `ModeGate` |
+| Hiring         | `HiringDemoView`                     | `HiringProductionView`                           | Self-dispatch            |
+| Support        | `SupportView`                        | Same view + admin screens                        | Role-gated admin         |
+| CRM            | `CrmDemoView`                        | `CrmProductionView`                              | Self-dispatch            |
+| Revenue        | `RevenueDemoView`                    | `RevenueProductionView`                          | Self-dispatch            |
+| Operations     | `OperationsDemoView`                 | `OperationsProductionView`                       | Self-dispatch            |
+| Governance     | `GovernanceDemoView`                 | `GovernanceProductionView`                       | Self-dispatch            |
+| Security       | `SecurityDemoView`                   | `SecurityProductionView`                         | Self-dispatch            |
+| Specialists    | `SpecialistsDemoView`                | `SpecialistsProductionView`                      | Self-dispatch            |
+| Comms Platform | `CommsDemoView`                      | `CommsProductionView`                            | Self-dispatch            |
+| Finance        | `FinanceView` (fixtures)             | `FinanceView` (Supabase)                         | Self-dispatch            |
+| Chat Widgets   | `ChatWidgetsView` (showcase)         | Same                                             | Ungated                  |
 
 Sources: [src/app/appViews.tsx:71-237](), [src/features/app/views/employees/EmployeesView.tsx:27-31](), [src/features/app/views/cases/CasesView.tsx:24-27](), [src/features/app/views/compliance/ComplianceView.tsx:64-67](), [src/features/app/views/tasks/TasksView.tsx:33-35](), [src/features/app/views/communications/CommunicationsView.tsx:40-43](), [src/features/app/views/compensation/CompensationView.tsx:56-59](), [src/features/app/views/wellbeing/WellbeingView.tsx:28-31](), [src/features/app/views/analytics/AnalyticsView.tsx:69-72](), [src/features/app/views/policies/PoliciesView.tsx:34-37](), [src/features/app/views/home/HomeView.tsx:29-46](), [src/features/app/views/knowledge/KnowledgeView.tsx:27-28](), [src/features/app/views/comms/CommsView.tsx:1-20](), [src/features/app/views/finance/FinanceView.tsx]()
 

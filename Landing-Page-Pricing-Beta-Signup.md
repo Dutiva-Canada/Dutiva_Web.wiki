@@ -35,7 +35,7 @@ The following files were used as context for generating this wiki page:
 - [src/features/marketing/sections/IconChip.tsx](src/features/marketing/sections/IconChip.tsx)
 - [src/features/marketing/sections/Pricing.tsx](src/features/marketing/sections/Pricing.tsx)
 - [src/i18n/messages/faq.ts](src/i18n/messages/faq.ts)
-- [src/i18n/messages/landing.ts](src/i18n/messages/landing.ts)
+- [src/i18n/messages/landing/index.ts](src/i18n/messages/landing/index.ts)
 - [src/i18n/messages/pricing.ts](src/i18n/messages/pricing.ts)
 - [supabase/functions/_shared/caslConsent.test.ts](supabase/functions/_shared/caslConsent.test.ts)
 - [supabase/functions/_shared/caslConsent.ts](supabase/functions/_shared/caslConsent.ts)
@@ -43,8 +43,6 @@ The following files were used as context for generating this wiki page:
 - [supabase/migrations/0037_beta_signups_consent_record.sql](supabase/migrations/0037_beta_signups_consent_record.sql)
 
 </details>
-
-
 
 This page covers the public marketing funnel: the `LandingPage` component and its sections, the standalone `PricingPage` with Stripe checkout integration, the `FaqPage`, the plan configuration system (`plans.ts`, `planComparison.ts`), and the full beta signup flow from the client-side `BetaSignup` form through the `create-beta-signup` edge function.
 
@@ -56,20 +54,23 @@ This page covers the public marketing funnel: the `LandingPage` component and it
 
 ### Section Composition Order
 
-| Order | Component | Anchor | Description |
-|-------|-----------|--------|-------------|
-| 1 | `Header` | — | Sticky nav bar with section anchors, lang/theme toggles, sign-in/start CTAs |
-| 2 | `Hero` | `#top` | Headline + `AdvisorDemo` product frame |
-| 3 | `TrustStrip` | — | Ottawa · PIPEDA · Law 25 · Bilingual pills |
-| 4 | `HowItWorks` | `#how` | Three-step cards (Ask → Get guidance → Generate) |
-| 5 | `Workflows` | `#workflows` | 8 workflow tiles + example workflow card |
-| 6 | `Product` | `#product` | Document Studio features + template category chips |
-| 7 | `Modules` | — | 7 workspace module `IconChip` components |
-| 8 | `WhyDutiva` | — | Differentiator cards |
-| 9 | `Coverage` | `#coverage` | Jurisdiction cards (ON, QC, Federal, Remote) |
-| 10 | `Pricing` | `#pricing` | Plan tier teaser cards (links to `#start`) |
-| 11 | `Guides` | `#guides` | Guide article teasers from `GUIDE_ARTICLES` |
-| 12 | `BetaSignup` | `#start` | Waiting-list form |
+| Order | Component               | Anchor       | Description                                                                 |
+| ----- | ----------------------- | ------------ | --------------------------------------------------------------------------- |
+| 1     | `Header`                | —            | Sticky nav bar with section anchors, lang/theme toggles, sign-in/start CTAs |
+| 2     | `Hero`                  | `#top`       | Headline + `AdvisorDemo` product frame                                      |
+| 3     | `TrustStrip`            | —            | Ottawa · PIPEDA · Law 25 · Bilingual pills                                  |
+| 4     | `HowItWorks`            | `#how`       | Three-step cards (Ask → Get guidance → Generate)                            |
+| 5     | `WorkspaceModuleDemos`  | `#product`   | Guided tour entry + tabbed module previews + module chip strip (lazy-loaded)|
+| 6     | `Coverage`              | `#coverage`  | Jurisdiction cards (ON, QC, Federal, Remote)                                |
+| 7     | `Workflows`             | `#workflows` | Workflow tiles + example workflow card                                      |
+| 8     | `WhyDutiva`             | —            | Differentiator cards                                                        |
+| 9     | `TestimonialWall`       | —            | Testimonial quotes                                                          |
+| 10    | `Guides`                | `#guides`    | Guide article teasers from `GUIDE_ARTICLES`                                 |
+| 11    | `Pricing`               | `#pricing`   | Plan tier teaser cards (links to `#start`)                                  |
+| 12    | `HomeFaq`               | —            | FAQ accordion                                                               |
+| 13    | `BetaSignup`            | `#start`     | Waiting-list form                                                           |
+| —     | `StickyMobileCta`       | —            | Mobile sticky CTA                                                           |
+| —     | `Footer`                | —            | Footer                                                                      |
 
 **Landing page section composition diagram:**
 
@@ -79,19 +80,21 @@ graph TD
     LP --> Hero["Hero"]
     LP --> TS["TrustStrip"]
     LP --> HIW["HowItWorks"]
-    LP --> WF["Workflows"]
-    LP --> Prod["Product"]
-    LP --> Mod["Modules"]
-    LP --> WD["WhyDutiva"]
+    LP --> WMD["WorkspaceModuleDemos (lazy)"]
     LP --> Cov["Coverage"]
-    LP --> Pr["Pricing"]
+    LP --> WF["Workflows"]
+    LP --> WD["WhyDutiva"]
+    LP --> TW["TestimonialWall"]
     LP --> Gu["Guides"]
+    LP --> Pr["Pricing"]
+    LP --> HF["HomeFaq"]
     LP --> BS["BetaSignup"]
+    LP --> SMC["StickyMobileCta"]
     LP --> Footer["Footer"]
 
     Hero --> AD["AdvisorDemo"]
-    Prod --> IC["IconChip"]
-    Mod --> IC2["IconChip"]
+    WMD --> IC["IconChip strip → /demo deep-links"]
+    WMD --> LDP["LandingDemoPath (guided tour)"]
     BS --> CSF["CaptchaField"]
     BS --> BSAPI["betaSignupApi"]
 ```
@@ -108,7 +111,7 @@ The `landing` message module is classified as **shared** (not marketing-only) in
 
 [src/features/marketing/useLanding.ts:12-25]()
 
-Sources: [src/features/marketing/useLanding.ts:1-32](), [src/i18n/messages/landing.ts:1-10]()
+Sources: [src/features/marketing/useLanding.ts:1-32](), [src/i18n/messages/landing/index.ts:1-10]()
 
 ### Hero & AdvisorDemo
 
@@ -130,21 +133,15 @@ The `Coverage` section renders four jurisdiction cards defined in the `REGIONS` 
 
 Sources: [src/features/marketing/sections/Coverage.tsx:1-72]()
 
-### Product Section (Template Catalogue Chips)
+### Workspace Showcase (`WorkspaceModuleDemos`)
 
-The `Product` section shows five feature cards (Document Studio, Jurisdiction-aware, AI Advisor, Risk flagging, E-signatures) and a template category chip bar with four `IconChip` components (Hiring, Policies, Discipline, Termination) plus a "Browse all templates" link.
+The workspace showcase section — `id="product"` so the footer "Templates" anchor still lands here — combines three pieces: `LandingDemoPath` (the guided demo tour entry), a **tabbed preview** with one pane per module family (Document Studio is the default tab), and a chip strip covering the full module surface. Each module chip deep-links into the matching `/demo/*` screen, so the breadth claim is verifiable by clicking.
 
-[src/features/marketing/sections/Product.tsx:52-68]()
+A template-category chip bar under the tabs carries four `IconChip`s (Hiring, Policies, Discipline, Termination) plus a "Browse all templates" link.
 
-Sources: [src/features/marketing/sections/Product.tsx:1-71]()
+[src/features/marketing/sections/WorkspaceModuleDemos.tsx:56-105]()
 
-### Modules Section
-
-Seven workspace modules are displayed as `IconChip` components: Compliance, Employees, Knowledge, Compensation, Communications, Wellbeing, and Analytics. The `roadmap` flag mechanism exists but currently no module carries it.
-
-[src/features/marketing/sections/Modules.tsx:28-36]()
-
-Sources: [src/features/marketing/sections/Modules.tsx:1-72]()
+Sources: [src/features/marketing/sections/WorkspaceModuleDemos.tsx:1-240](), [src/features/marketing/sections/LandingDemoPath.tsx]()
 
 ## Plans Configuration
 
@@ -152,12 +149,12 @@ Sources: [src/features/marketing/sections/Modules.tsx:1-72]()
 
 The canonical plan catalogue is defined in `src/config/plans.ts` as the `PLANS` array of four `PlanDefinition` objects:
 
-| Plan | `id` | Monthly (CAD) | `popular` | `stripePriceEnvVar` |
-|------|------|--------------|-----------|---------------------|
-| Free / Beta | `free` | $0 | — | `null` |
-| Starter | `starter` | $24 | — | `STRIPE_PRICE_STARTER_MONTHLY` |
-| Growth | `growth` | $49 | ✓ | `STRIPE_PRICE_GROWTH_MONTHLY` |
-| Professional | `pro` | $99 | — | `STRIPE_PRICE_PRO_MONTHLY` |
+| Plan         | `id`      | Monthly (CAD) | `popular` | `stripePriceEnvVar`            |
+| ------------ | --------- | ------------- | --------- | ------------------------------ |
+| Free / Beta  | `free`    | $0            | —         | `null`                         |
+| Starter      | `starter` | $24           | —         | `STRIPE_PRICE_STARTER_MONTHLY` |
+| Growth       | `growth`  | $49           | ✓         | `STRIPE_PRICE_GROWTH_MONTHLY`  |
+| Professional | `pro`     | $99           | —         | `STRIPE_PRICE_PRO_MONTHLY`     |
 
 [src/config/plans.ts:28-66]()
 
@@ -167,14 +164,14 @@ Each `PlanDefinition` carries i18n keys for name, description, features, and CTA
 
 ### Key Utility Functions
 
-| Function | Purpose | Source |
-|----------|---------|--------|
-| `getPlanById(id)` | Lookup plan by string id | [src/config/plans.ts:68-70]() |
-| `isPurchasable(plan)` | Returns `false` for paid plans while `PAID_PLANS_DISABLED_DURING_BETA` is `true` | [src/config/plans.ts:82-84]() |
-| `annualPerMonth(price)` | Computes effective monthly price on annual billing (`price × 10 / 12`, rounded) | [src/config/plans.ts:98-99]() |
-| `annualTotal(price)` | Total annual charge (derived from `annualPerMonth × 12` for reconciliation) | [src/config/plans.ts:107-109]() |
-| `normalizePlanId(value)` | Normalizes unknown/missing plan ids to `'free'` | [src/config/plans.ts:113-118]() |
-| `hasPlanAccess(current, required)` | Hierarchical plan gate check | [src/config/plans.ts:121-123]() |
+| Function                           | Purpose                                                                          | Source                          |
+| ---------------------------------- | -------------------------------------------------------------------------------- | ------------------------------- |
+| `getPlanById(id)`                  | Lookup plan by string id                                                         | [src/config/plans.ts:68-70]()   |
+| `isPurchasable(plan)`              | Returns `false` for paid plans while `PAID_PLANS_DISABLED_DURING_BETA` is `true` | [src/config/plans.ts:82-84]()   |
+| `annualPerMonth(price)`            | Computes effective monthly price on annual billing (`price × 10 / 12`, rounded)  | [src/config/plans.ts:98-99]()   |
+| `annualTotal(price)`               | Total annual charge (derived from `annualPerMonth × 12` for reconciliation)      | [src/config/plans.ts:107-109]() |
+| `normalizePlanId(value)`           | Normalizes unknown/missing plan ids to `'free'`                                  | [src/config/plans.ts:113-118]() |
+| `hasPlanAccess(current, required)` | Hierarchical plan gate check                                                     | [src/config/plans.ts:121-123]() |
 
 ### `PAID_PLANS_DISABLED_DURING_BETA`
 
@@ -183,6 +180,7 @@ This constant is set to `true` and acts as the global beta gate for billing:
 [src/config/plans.ts:79]()
 
 When `true`:
+
 - Paid plan cards on both the landing teaser and `/pricing` show "Coming soon" badges and disabled CTAs
 - The billing toggle (monthly/annual) is hidden on `/pricing`
 - `isPurchasable()` returns `false` for any plan with `monthlyPrice > 0`
@@ -325,14 +323,14 @@ Sources: [src/features/marketing/sections/BetaSignup.tsx:68-108](), [src/feature
 
 The form (anchored at `#start`) collects four fields and two anti-abuse inputs:
 
-| Field | Type | Required | Notes |
-|-------|------|----------|-------|
-| Email | `<input type="email">` | Yes | Client-validated by `isValidEmail()` |
-| Company | `<input type="text">` | No | Optional organization name |
-| Province | `<select>` | No | Options: ON, QC, Federal, Other |
-| Consent | `<input type="checkbox">` | Yes | CASL express consent |
-| Honeypot | Hidden `<input>` (`#beta-fax`) | — | Off-screen, `tabIndex={-1}`, `aria-hidden` |
-| CAPTCHA | `CaptchaField` | Conditional | Rendered only when `isCaptchaConfigured()` returns true |
+| Field    | Type                           | Required    | Notes                                                   |
+| -------- | ------------------------------ | ----------- | ------------------------------------------------------- |
+| Email    | `<input type="email">`         | Yes         | Client-validated by `isValidEmail()`                    |
+| Company  | `<input type="text">`          | No          | Optional organization name                              |
+| Province | `<select>`                     | No          | Options: ON, QC, Federal, Other                         |
+| Consent  | `<input type="checkbox">`      | Yes         | CASL express consent                                    |
+| Honeypot | Hidden `<input>` (`#beta-fax`) | —           | Off-screen, `tabIndex={-1}`, `aria-hidden`              |
+| CAPTCHA  | `CaptchaField`                 | Conditional | Rendered only when `isCaptchaConfigured()` returns true |
 
 [src/features/marketing/sections/BetaSignup.tsx:144-277]()
 
@@ -341,6 +339,7 @@ The component tracks four status states: `'idle'`, `'sending'`, `'done'`, and `'
 [src/features/marketing/sections/BetaSignup.tsx:27]()
 
 Error codes from the API are mapped to localized messages:
+
 - `rate_limited` → `landing_cta_rate_limited`
 - `captcha` → `landing_cta_captcha_failed`
 - anything else → `landing_cta_fail`
@@ -356,6 +355,7 @@ Sources: [src/features/marketing/sections/BetaSignup.tsx:1-283]()
 [src/features/marketing/betaSignupApi.ts:76-101]()
 
 Key payload mappings:
+
 - `honeypot` → `contact_fax` (the server's trap field name)
 - `captchaToken` → `captcha_token`
 - `source` is hardcoded to `'landing'`
@@ -365,12 +365,12 @@ Key payload mappings:
 
 HTTP status codes are mapped to typed `BetaSignupErrorCode` values:
 
-| Status | Code |
-|--------|------|
-| 429 | `rate_limited` |
-| 400/422 | `validation` |
-| 403 | `captcha` |
-| other | `error` |
+| Status  | Code           |
+| ------- | -------------- |
+| 429     | `rate_limited` |
+| 400/422 | `validation`   |
+| 403     | `captcha`      |
+| other   | `error`        |
 
 [src/features/marketing/betaSignupApi.ts:58-65]()
 
@@ -400,7 +400,7 @@ The function processes requests through a strict ordered pipeline:
 
 5. **Rate limiting** — Queries `beta_signup_intake` table for SHA-256 hashed IP and email within windows. Limits: 5 per IP per 60 min, 3 per email per 60 min. Returns 429 on breach. [supabase/functions/create-beta-signup/index.ts:242-263]()
 
-6. **Cohort capacity check** — Counts eligible signups (`status NOT IN ('declined','bounced')`) BEFORE the insert. If count ≥ `BETA_COHORT_LIMIT` (15), sets `cohort_full = true`. [supabase/functions/create-beta-signup/index.ts:269]()
+6. **Cohort capacity check** — Counts eligible signups (`status NOT IN ('declined','bounced')`) BEFORE the insert. If count ≥ `BETA_COHORT_LIMIT` (5), sets `cohort_full = true`. [supabase/functions/create-beta-signup/index.ts:269]()
 
 7. **Insert** — Writes to `beta_signups` with CASL consent record from `buildConsentRecord()`. [supabase/functions/create-beta-signup/index.ts:271-281]()
 
@@ -416,11 +416,11 @@ Sources: [supabase/functions/create-beta-signup/index.ts:1-329]()
 
 The `buildConsentRecord()` function in `_shared/caslConsent.ts` constructs a three-field record that is spread into the `beta_signups` insert:
 
-| Field | Value | Purpose |
-|-------|-------|---------|
-| `consent_granted` | `true` | The person agreed |
-| `consent_text` | Verbatim checkbox wording (EN or FR) | What they agreed to |
-| `consent_at` | ISO timestamp | When they agreed |
+| Field             | Value                                | Purpose             |
+| ----------------- | ------------------------------------ | ------------------- |
+| `consent_granted` | `true`                               | The person agreed   |
+| `consent_text`    | Verbatim checkbox wording (EN or FR) | What they agreed to |
+| `consent_at`      | ISO timestamp                        | When they agreed    |
 
 [supabase/functions/_shared/caslConsent.ts:58-64]()
 
@@ -436,13 +436,13 @@ Sources: [supabase/functions/_shared/caslConsent.ts:1-64](), [supabase/migration
 
 ### Beta Cohort Capacity
 
-The `BETA_COHORT_LIMIT` is 15, defined as the source of truth in `src/config/beta.ts`:
+The `BETA_COHORT_LIMIT` is 5, defined as the source of truth in `src/config/beta.ts`:
 
 [src/config/beta.ts:19]()
 
 This value is duplicated in three places (TypeScript, Deno edge function, SQL migration) because SQL and Deno cannot import the TypeScript module. `canonicalFacts.test.ts` enforces that all copies stay in sync.
 
-**Server-side enforcement** lives in `current_user_is_workspace_member()` (migration `0067`), which only admits the first 15 eligible `beta_signups` rows (ordered by `created_at ASC, id ASC`, excluding `declined`/`bounced`):
+**Server-side enforcement** lives in `current_user_is_workspace_member()` (live gate: migration `0116_beta_cohort_capacity_five`), which only admits the first 5 eligible `beta_signups` rows (ordered by `created_at ASC, id ASC`, excluding `declined`/`bounced`):
 
 [supabase/migrations/0067_beta_cohort_capacity.sql:40-64]()
 
@@ -452,13 +452,13 @@ graph LR
     EF -->|"INSERT"| BST["beta_signups table"]
     EF -->|"cohort_full bit"| BS
 
-    BST -->|"first 15 rows"| CUIWM["current_user_is_workspace_member()"]
+    BST -->|"first 5 rows"| CUIWM["current_user_is_workspace_member()"]
     CUIWM -->|"used by"| RLS["RLS policies"]
     CUIWM -->|"used by"| AUTH["AuthProvider"]
     CUIWM -->|"used by"| AC["advisor-chat"]
 
     ABA["admin_beta_access"] -->|"override path"| CUIWM
-    BETA["BETA_COHORT_LIMIT = 15"] -.->|"src/config/beta.ts"| EF
+    BETA["BETA_COHORT_LIMIT = 5"] -.->|"src/config/beta.ts"| EF
     BETA -.->|"migration 0067"| CUIWM
 ```
 
@@ -468,12 +468,12 @@ Sources: [src/config/beta.ts:1-19](), [supabase/migrations/0067_beta_cohort_capa
 
 `FaqPage` renders at `/faq` with four accordion groups using native `<details>` elements (no JS required for expand/collapse):
 
-| Group | Title Key | Questions |
-|-------|-----------|-----------|
-| General | `faq_g_title` | Is Dutiva a law firm? · Who is it for? · Is it bilingual? · Does it run payroll? |
-| Compliance & Coverage | `faq_c_title` | Jurisdictions covered · Legal advice · AI accuracy |
-| Data & Security | `faq_d_title` | Data processing location · Training data · Deletion |
-| Pricing & Billing | `faq_p_title` | Cost · Free trial · Cancellation |
+| Group                 | Title Key     | Questions                                                                        |
+| --------------------- | ------------- | -------------------------------------------------------------------------------- |
+| General               | `faq_g_title` | Is Dutiva a law firm? · Who is it for? · Is it bilingual? · Does it run payroll? |
+| Compliance & Coverage | `faq_c_title` | Jurisdictions covered · Legal advice · AI accuracy                               |
+| Data & Security       | `faq_d_title` | Data processing location · Training data · Deletion                              |
+| Pricing & Billing     | `faq_p_title` | Cost · Free trial · Cancellation                                                 |
 
 [src/features/marketing/pages/FaqPage.tsx:7-41]()
 
@@ -489,18 +489,18 @@ Pricing-specific copy lives in `src/i18n/messages/pricing.ts` (`pricingMessages`
 
 [src/i18n/messages/pricing.ts:1-9]()
 
-Sources: [src/i18n/messages/pricing.ts:1-60](), [src/i18n/messages/landing.ts:1-10]()
+Sources: [src/i18n/messages/pricing.ts:1-60](), [src/i18n/messages/landing/index.ts:1-10]()
 
 ## Test Coverage
 
-| Test File | Coverage |
-|-----------|----------|
-| `plans.test.ts` | Four tiers, ascending price, popular flag, `getPlanById`, `normalizePlanId`, `hasPlanAccess` |
-| `PricingPage.test.ts` | Hero rendering, all four tiers, beta-disabled CTAs, comparison table, French locale, checkout return params |
+| Test File               | Coverage                                                                                                                                     |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `plans.test.ts`         | Four tiers, ascending price, popular flag, `getPlanById`, `normalizePlanId`, `hasPlanAccess`                                                 |
+| `PricingPage.test.ts`   | Hero rendering, all four tiers, beta-disabled CTAs, comparison table, French locale, checkout return params                                  |
 | `betaSignupApi.test.ts` | Payload shape, optional field omission, honeypot forwarding, CAPTCHA token forwarding, cohort waitlisted bit, HTTP status→error code mapping |
-| `BetaSignup.test.tsx` | (exists as referenced sibling test) |
-| `caslConsent.test.ts` | Consent text pinning to i18n source |
+| `BetaSignup.test.tsx`   | (exists as referenced sibling test)                                                                                                          |
+| `caslConsent.test.ts`   | Consent text pinning to i18n source                                                                                                          |
 
-Sources: [src/config/plans.test.ts:1-30](), [src/features/marketing/pages/PricingPage.test.ts:1-143](), [src/features/marketing/betaSignupApi.test.ts:1-132]()
+Sources: [src/config/plans.test.ts:1-30](), [src/features/marketing/pages/PricingPage.test.tsx:1-143](), [src/features/marketing/betaSignupApi.test.ts:1-132]()
 
 ---

@@ -21,8 +21,6 @@ The following files were used as context for generating this wiki page:
 
 </details>
 
-
-
 This page covers the two governance documents that sit at the repository root and in `docs/`: `CONVENTIONS.md` (engineering standards) and `docs/CANONICAL_FACTS.md` (load-bearing business facts). It then details the bidirectional CI drift guards—`src/canonicalFacts.test.ts` and `scripts/check-canonical-facts.mjs`—that enforce agreement between documentation and code.
 
 ## CONVENTIONS.md — Engineering Standards
@@ -39,18 +37,18 @@ The declared stack is React 19, TypeScript (strict), Vite, Tailwind CSS v4, reac
 
 The source tree under `src/` is organized by concern:
 
-| Path | Role |
-|---|---|
-| `src/app/` | App root, providers, router, route tables |
-| `src/components/` | Cross-feature shared UI (Disclaimer, chip classes) |
-| `src/data/` | Entity types + realistic sample fixtures |
-| `src/features/marketing/` | Landing page (dutiva.ca) + its i18n module |
-| `src/features/app/shell/` | EntryStage, AppShell (sidebar, topbar, mobile drawer) |
-| `src/features/app/views/` | One folder per workspace view |
-| `src/features/app/advisor/` | Chat core (bubbles, tone cards, streaming) |
-| `src/i18n/` | Language provider + message catalogue |
-| `src/lib/` | Prefs, theme, generic hooks/utils |
-| `src/styles/` | `tokens.css`, `surfaces.css`, `patterns.css`, `animations.css`, `base.css` |
+| Path                        | Role                                                                       |
+| --------------------------- | -------------------------------------------------------------------------- |
+| `src/app/`                  | App root, providers, router, route tables                                  |
+| `src/components/`           | Cross-feature shared UI (Disclaimer, chip classes)                         |
+| `src/data/`                 | Entity types + realistic sample fixtures                                   |
+| `src/features/marketing/`   | Landing page (dutiva.ca) + its i18n module                                 |
+| `src/features/app/shell/`   | EntryStage, AppShell (sidebar, topbar, mobile drawer)                      |
+| `src/features/app/views/`   | One folder per workspace view                                              |
+| `src/features/app/advisor/` | Chat core (bubbles, tone cards, streaming)                                 |
+| `src/i18n/`                 | Language provider + message catalogue                                      |
+| `src/lib/`                  | Prefs, theme, generic hooks/utils                                          |
+| `src/styles/`               | `tokens.css`, `surfaces.css`, `patterns.css`, `animations.css`, `base.css` |
 
 [CONVENTIONS.md:15-38]()
 
@@ -58,10 +56,10 @@ The source tree under `src/` is organized by concern:
 
 The codebase operates two distinct token scopes defined in `src/styles/surfaces.css`:
 
-| Scope class | Purpose | Default theme |
-|---|---|---|
-| `.surface-marketing` | Design-system ramp for the landing page | Dark-first |
-| `.surface-app` | App v2 ramp for the workspace | Light-first |
+| Scope class          | Purpose                                 | Default theme |
+| -------------------- | --------------------------------------- | ------------- |
+| `.surface-marketing` | Design-system ramp for the landing page | Dark-first    |
+| `.surface-app`       | App v2 ramp for the workspace           | Light-first   |
 
 Both scopes define the same semantic variable names (`--bg`, `--text`, `--border`, etc.) so a single Tailwind utility like `bg-bg` or `text-text-2` resolves differently per surface. The active theme is set via `data-theme="dark" | "light"` on `<html>`, stamped before first paint by `index.html` and kept in sync by `ThemeProvider` (persist key `dutiva-theme`).
 
@@ -74,12 +72,14 @@ The hard rule: **never hardcode a colour that exists as a token.** Use mapped Ta
 
 Brand-identity tokens in `src/styles/tokens.css` are theme-independent foundations:
 
-| Token | Value | Purpose |
-|---|---|---|
-| `--dutiva-navy` | `#0d1b2a` | Brand navy ground |
-| `--dutiva-gold` | `#d4af37` | Brand gold core |
-| `--gold-gradient` | `#b98512 → #d4af37 → #f4c54b → #ffe37a` | 4-stop gold gradient |
-| `--gold-on-dark` | `#e9c877` | Readable gold for dark surfaces |
+| Token                  | Value                                   | Purpose                                  |
+| ---------------------- | --------------------------------------- | ---------------------------------------- |
+| `--dutiva-navy`        | `#0b1f3a`                               | Brand navy ground                        |
+| `--dutiva-teal`        | `#0f766e`                               | Interactive accent (people + technology) |
+| `--dutiva-teal-bright` | `#45c4b5`                               | Accent step for dark surfaces            |
+| `--dutiva-gold`        | `#c8a96b`                               | Champagne gold — executive moments only  |
+| `--gold-gradient`      | `#8a6d3b → #c8a96b → #e6cf9c → #f7ead0` | 4-stop champagne gradient                |
+| `--gold-on-dark`       | `#e2ca94`                               | Readable gold for dark surfaces          |
 
 [src/styles/tokens.css:10-27]()
 
@@ -94,10 +94,11 @@ Signature marketing classes (`.premium-card`, `.gold-button`, `.badge`, `.dutiva
 graph TD
     subgraph "tokens.css"
         Root[":root"]
-        Root --> Navy["--dutiva-navy: #0d1b2a"]
-        Root --> Gold["--dutiva-gold: #d4af37"]
+        Root --> Navy["--dutiva-navy: #0b1f3a"]
+        Root --> Teal["--dutiva-teal: #0f766e"]
+        Root --> Gold["--dutiva-gold: #c8a96b"]
         Root --> GoldGrad["--gold-gradient"]
-        Root --> GoldOnDark["--gold-on-dark: #e9c877"]
+        Root --> GoldOnDark["--gold-on-dark: #e2ca94"]
     end
 
     subgraph "surfaces.css"
@@ -126,11 +127,11 @@ Sources: [src/styles/tokens.css:10-27](), [src/styles/surfaces.css:14-250](), [C
 
 Every user-facing string ships EN + FR. The conventions prescribe three mechanisms:
 
-| Mechanism | Type | Usage |
-|---|---|---|
+| Mechanism                             | Type                 | Usage                                                                                                                                    |
+| ------------------------------------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | `defineMessages({ key: { en, fr } })` | `Record<string, Bi>` | Per-feature message modules under `src/i18n/messages/<feature>.ts`, keys prefixed by feature (`home_`, `advisor_`, `landing_`, `shell_`) |
-| `bi('English', 'Français')` | `Bi` | Entity/sample data with bilingual fields |
-| `useI18n()` hook | `{ t, L, x, lang }` | Component consumption: `t('key')` for catalogue, `x(biValue)` for data, `L('en','fr')` for one-offs |
+| `bi('English', 'Français')`           | `Bi`                 | Entity/sample data with bilingual fields                                                                                                 |
+| `useI18n()` hook                      | `{ t, L, x, lang }`  | Component consumption: `t('key')` for catalogue, `x(biValue)` for data, `L('en','fr')` for one-offs                                      |
 
 [CONVENTIONS.md:115-134]()
 [src/i18n/core.ts:1-39]()
@@ -141,10 +142,10 @@ The `Bi` type (`{ en: string; fr: string }`) and `defineMessages` identity funct
 
 Language routing differs by surface:
 
-| Surface | Provider | Source of truth | Persist key |
-|---|---|---|---|
-| Marketing (public) | `ForcedLangProvider` | URL (`/fr/…` → French) | — |
-| App (workspace) | `LangProvider` | In-place preference toggle | `dutiva-lang` |
+| Surface            | Provider             | Source of truth            | Persist key   |
+| ------------------ | -------------------- | -------------------------- | ------------- |
+| Marketing (public) | `ForcedLangProvider` | URL (`/fr/…` → French)     | —             |
+| App (workspace)    | `LangProvider`       | In-place preference toggle | `dutiva-lang` |
 
 Both set `<html lang>` to `en-CA` or `fr-CA`.
 
@@ -159,13 +160,13 @@ Public marketing routes are bilingual, generated from the SEO route registry `sr
 
 Canonical legacy redirects are defined explicitly:
 
-| Legacy path | Redirect target |
-|---|---|
-| `/app/reports` | `/app/analytics` |
+| Legacy path      | Redirect target             |
+| ---------------- | --------------------------- |
+| `/app/reports`   | `/app/analytics`            |
 | `/app/templates` | `/app/documents/hr-library` |
-| `/app/tasks` | `/app/planning/tasks` |
-| `/app/calendar` | `/app/planning/calendar` |
-| `/app/memory` | `/app/settings/memory` |
+| `/app/tasks`     | `/app/planning/tasks`       |
+| `/app/calendar`  | `/app/planning/calendar`    |
+| `/app/memory`    | `/app/settings/memory`      |
 
 Navigation between entities uses route paths, never view-state flags.
 
@@ -173,48 +174,40 @@ Navigation between entities uses route paths, never view-state flags.
 
 ### Phased Rollout Strategy (Workspace Mode)
 
-`useWorkspaceMode()` resolves to `'demo'` or `'production'`. Production only activates for a signed-in, confirmed admin who has stored that preference. The rollout follows a phased approach documented across 14+ phases:
+`useWorkspaceMode()` resolves to `'demo'` or `'production'`. Production activates only for a signed-in user who can hold a production workspace — platform admin or active org member (`canUseProduction`) — and has stored that preference. The rollout followed a phased approach documented across 14+ phases:
 
-| Phase | Module | Pattern |
-|---|---|---|
-| 1 | Toggle + Shell identity | Settings admin toggle, `Sidebar.tsx` identity |
-| 2 | Route-level gating | `ModeGate` / `gated()` wrapper in `appViews.tsx` |
-| 3 | Employees (reference impl) | Per-tenant table, `productionApi.ts`, `EmployeesProductionView` |
-| 4 | Cases | `hr_cases`, migration 0007 |
-| 5 | Tasks | Zero-migration, reused `compliance_tasks` |
-| 6 | Compliance | Zero-migration, `compliance_findings` |
-| 7 | Policies | `hr_policies`, migration 0008 |
-| 8 | Reports/Analytics | Aggregation-only, no table |
-| 9 | Home | Welcome state + real command centre |
-| 10 | Calendar | Real case/task due dates |
-| 11 | Case detail | `hr_case_notes`, migration 0009 |
-| 12 | Employee profiles | `hr_employee_notes`, migration 0010 |
-| 13 | Sidebar badges | `useProductionNavBadges` + `countOpen*` queries |
-| 14 | Org membership role | `memberRole` + `isOrgAdmin` |
+| Phase | Module                     | Pattern                                                         |
+| ----- | -------------------------- | --------------------------------------------------------------- |
+| 1     | Toggle + Shell identity    | Settings admin toggle, `Sidebar.tsx` identity                   |
+| 2     | Route-level gating         | `ModeGate` / `gated()` wrapper in `appViews.tsx` (later removed — dispatch moved inside views) |
+| 3     | Employees (reference impl) | Per-tenant table, `productionApi.ts`, `EmployeesProductionView` |
+| 4     | Cases                      | `hr_cases`, migration 0007                                      |
+| 5     | Tasks                      | Zero-migration, reused `compliance_tasks`                       |
+| 6     | Compliance                 | Zero-migration, `compliance_findings`                           |
+| 7     | Policies                   | `hr_policies`, migration 0008                                   |
+| 8     | Reports/Analytics          | Aggregation-only, no table                                      |
+| 9     | Home                       | Welcome state + real command centre                             |
+| 10    | Calendar                   | Real case/task due dates                                        |
+| 11    | Case detail                | `hr_case_notes`, migration 0009                                 |
+| 12    | Employee profiles          | `hr_employee_notes`, migration 0010                             |
+| 13    | Sidebar badges             | `useProductionNavBadges` + `countOpen*` queries                 |
+| 14    | Org membership role        | `memberRole` + `isOrgAdmin`                                     |
 
 [CONVENTIONS.md:144-237]()
 
-The `gated()` function in `src/app/appViews.tsx` wraps a fixture-driven view in `ModeGate`: demo renders it unchanged, production renders the shared `ProductionEmptyState` titled by module.
-
-[src/app/appViews.tsx:23-25]()
+Historically a `gated()` helper wrapped fixture-only views in `ModeGate` (demo → view unchanged, production → `ProductionEmptyState`). The wrapper has been removed — every module now dispatches on mode internally and renders `ProductionEmptyState`/`ModuleEmptyBlock` only where the org has no records.
 
 **Phased rollout flow**
 
 ```mermaid
 flowchart LR
-    subgraph "Route table (appViews.tsx)"
-        G["gated(View)"]
-    end
-    G --> MG["ModeGate"]
-    MG -->|"mode === demo"| DV["Fixture-driven\nView"]
-    MG -->|"mode === production"| PES["ProductionEmptyState"]
-
-    subgraph "Ungated module (e.g. Employees)"
+    subgraph "Module view (e.g. Employees)"
         EV["EmployeesView"]
         EV -->|"mode === demo"| DF["Demo fixtures"]
         EV -->|"mode === production"| EPV["EmployeesProductionView"]
         EPV --> PA["productionApi.ts"]
         PA --> SB["Supabase RLS\n(org-scoped)"]
+        EPV -->|"no records"| PES["ProductionEmptyState /\nModuleEmptyBlock"]
     end
 ```
 
@@ -248,20 +241,21 @@ The file states a strict hierarchy:
 
 The "Verified against the product" table contains 12 facts, each with its code source of truth:
 
-| Fact | Value | Code Source |
-|---|---|---|
-| Templates shipped | **50** (T01…T50) | `src/features/app/documents/catalogue.ts` |
-| Jurisdictions | **3** — ON, QC, FED | `MONITORING_COVERAGE` in `monitoringCoverage.ts` |
-| Pricing | Free / $24 / $49 / $99 CAD/mo | `PLANS` in `src/config/plans.ts` |
-| Annual billing | 10 of 12 months | `ANNUAL_MONTHS_BILLED` in `plans.ts` |
-| Beta state | Shown but not sold | `PAID_PLANS_DISABLED_DURING_BETA` in `plans.ts` |
-| Beta capacity | **15** | `BETA_COHORT_LIMIT` in `src/config/beta.ts` |
-| Rings live | All four complete | `docs/FOUR_RING_FRAMEWORK.md` |
-| Law-change monitoring | FED, ON, QC confirmed | `monitoringCoverage.ts` |
-| Contact address | support@dutiva.ca | Retired addresses enforced |
-| Languages | EN + FR | `src/i18n/` |
-| Brand gold | `#b98512 → #d4af37 → #f4c54b → #ffe37a` | `tokens.css` `--gold-gradient` |
-| Brand navy | `#0d1b2a` ground, `#081019` deep | `tokens.css` `--dutiva-navy`, `surfaces.css` |
+| Fact                  | Value                                   | Code Source                                          |
+| --------------------- | --------------------------------------- | ---------------------------------------------------- |
+| Templates shipped     | **50** (T01…T50)                        | `src/features/app/documents/catalogue.ts`            |
+| Jurisdictions         | **3** — ON, QC, FED                     | `MONITORING_COVERAGE` in `monitoringCoverage.ts`     |
+| Pricing               | Free / $24 / $49 / $99 CAD/mo           | `PLANS` in `src/config/plans.ts`                     |
+| Annual billing        | 10 of 12 months                         | `ANNUAL_MONTHS_BILLED` in `plans.ts`                 |
+| Beta state            | Shown but not sold                      | `PAID_PLANS_DISABLED_DURING_BETA` in `plans.ts`      |
+| Beta capacity         | **5**                                  | `BETA_COHORT_LIMIT` in `src/config/beta.ts`          |
+| Rings live            | All four complete                       | `docs/FOUR_RING_FRAMEWORK.md`                        |
+| Law-change monitoring | FED, ON, QC confirmed                   | `monitoringCoverage.ts`                              |
+| Contact address       | support@dutiva.ca                       | Retired addresses enforced                           |
+| Languages             | EN + FR                                 | `src/i18n/`                                          |
+| Brand gold            | `#8a6d3b → #c8a96b → #e6cf9c → #f7ead0` | `tokens.css` `--gold-gradient`                       |
+| Brand navy            | `#0b1f3a` ground, `#060f1e` deep        | `tokens.css` `--dutiva-navy`, `surfaces.css`         |
+| Brand teal            | `#0f766e`; on dark `#45c4b5`            | `tokens.css` `--dutiva-teal`, `--dutiva-teal-bright` |
 
 [docs/CANONICAL_FACTS.md:39-54]()
 
@@ -269,11 +263,11 @@ The "Verified against the product" table contains 12 facts, each with its code s
 
 The facts are split into three enforcement tiers:
 
-| Tier | Facts | Enforced by |
-|---|---|---|
-| Vitest (TypeScript values) | Templates, Jurisdictions, Pricing, Annual billing, Beta state, Beta capacity, Law-change monitoring, Retired addresses | `src/canonicalFacts.test.ts` |
-| Node script (CSS values) | Brand gold, Brand navy | `scripts/check-canonical-facts.mjs` |
-| Manual (not CI-backed) | Rings live, Languages | Human confirmation |
+| Tier                       | Facts                                                                                                                  | Enforced by                         |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| Vitest (TypeScript values) | Templates, Jurisdictions, Pricing, Annual billing, Beta state, Beta capacity, Law-change monitoring, Retired addresses | `src/canonicalFacts.test.ts`        |
+| Node script (CSS values)   | Brand gold, Brand navy                                                                                                 | `scripts/check-canonical-facts.mjs` |
+| Manual (not CI-backed)     | Rings live, Languages                                                                                                  | Human confirmation                  |
 
 [docs/CANONICAL_FACTS.md:15-34]()
 
@@ -358,20 +352,20 @@ This Vitest file reads `CANONICAL_FACTS.md` as raw text via `import.meta.glob` w
 
 #### Test Cases
 
-| Test | What it checks | Bidirectional? |
-|---|---|---|
-| `states the shipped template count and range` | Bold number matches `allTemplates.length`; T01…T50 range spans real TIDs | Yes — count + range |
-| `has no duplicate template ids` | TID and ID uniqueness across catalogue sources | — |
-| `states the supported jurisdiction count and exactly those codes` | Bold count matches `MONITORING_COVERAGE.length`; backticked codes match as a set | Yes — exact set |
-| `states every paid plan price, and no price that is not a plan` | Bold dollar figures equal `PLANS` monthly prices as a set | Yes — exact set |
-| `states the annual billing ratio` | Row contains `"10 of 12"` matching `ANNUAL_MONTHS_BILLED` | One-way |
-| `describes the beta paid-plan state` | `PAID_PLANS_DISABLED_DURING_BETA === true` and row contains "not sold" | One-way |
-| `states the beta cohort capacity, in every copy` | Bold number matches `BETA_COHORT_LIMIT`; migration 0067 SQL contains `limit 15`; signup edge function contains `const BETA_COHORT_LIMIT = 15` | Three-way cross-check |
-| `states the law-monitoring claim` | Row contains `COVERAGE_AUDITED_ON` date; branch on `noSupportedJurisdictionCovered()` checks wording against actual coverage status | Adaptive |
+| Test                                                              | What it checks                                                                                                                                | Bidirectional?        |
+| ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| `states the shipped template count and range`                     | Bold number matches `allTemplates.length`; T01…T50 range spans real TIDs                                                                      | Yes — count + range   |
+| `has no duplicate template ids`                                   | TID and ID uniqueness across catalogue sources                                                                                                | —                     |
+| `states the supported jurisdiction count and exactly those codes` | Bold count matches `MONITORING_COVERAGE.length`; backticked codes match as a set                                                              | Yes — exact set       |
+| `states every paid plan price, and no price that is not a plan`   | Bold dollar figures equal `PLANS` monthly prices as a set                                                                                     | Yes — exact set       |
+| `states the annual billing ratio`                                 | Row contains `"10 of 12"` matching `ANNUAL_MONTHS_BILLED`                                                                                     | One-way               |
+| `describes the beta paid-plan state`                              | `PAID_PLANS_DISABLED_DURING_BETA === true` and row contains "not sold"                                                                        | One-way               |
+| `states the beta cohort capacity, in every copy`                  | Bold number matches `BETA_COHORT_LIMIT`; migration 0116 SQL contains `limit 5`; signup edge function contains `const BETA_COHORT_LIMIT = 5` | Three-way cross-check |
+| `states the law-monitoring claim`                                 | Row contains `COVERAGE_AUDITED_ON` date; branch on `noSupportedJurisdictionCovered()` checks wording against actual coverage status           | Adaptive              |
 
 [src/canonicalFacts.test.ts:82-213]()
 
-The beta capacity test is notable for its **three-way cross-check**: the number 15 lives in three places that cannot import each other (TypeScript `BETA_COHORT_LIMIT`, SQL migration `0067`, Deno edge function `create-beta-signup`), and the test reads all three as raw text:
+The beta capacity test is notable for its **three-way cross-check**: the number 5 lives in places that cannot import each other (TypeScript `BETA_COHORT_LIMIT`, SQL migration `0116_beta_cohort_capacity_five`, Deno edge functions `create-beta-signup` / `beta-cohort-status`), and the test reads all three as raw text:
 
 [src/canonicalFacts.test.ts:149-177]()
 [src/config/beta.ts:1-19]()
@@ -433,7 +427,7 @@ flowchart LR
     CSS1["tokens.css\n:root --gold-gradient"]
     CSS2["tokens.css\n:root --gold-on-dark"]
 
-    MD -->|"regex #rrggbb"| DocSet["documented hex set\n{#b98512, #d4af37,\n#f4c54b, #ffe37a,\n#e9c877}"]
+    MD -->|"regex #rrggbb"| DocSet["documented hex set\n{#8a6d3b, #c8a96b,\n#e6cf9c, #f7ead0,\n#e2ca94}"]
     CSS1 -->|"declaredHexes()"| DeclSet1["declared hexes\nfrom --gold-gradient"]
     CSS2 -->|"declaredHexes()"| DeclSet2["declared hexes\nfrom --gold-on-dark"]
     DeclSet1 --> CSSSet["declared hex set\n(union)"]
@@ -455,11 +449,11 @@ The `MONITORING_COVERAGE` array in `src/features/app/guidance/monitoringCoverage
 
 The coverage entries are:
 
-| Jurisdiction | Status | Since |
-|---|---|---|
-| ON | `active` | 2026-08-10 (e-Laws API) |
-| QC | `active` | 2026-08-10 (Données Québec CKAN) |
-| FED | `active` | 2026-08-06 (Justice Canada XML) |
+| Jurisdiction | Status   | Since                            |
+| ------------ | -------- | -------------------------------- |
+| ON           | `active` | 2026-08-10 (e-Laws API)          |
+| QC           | `active` | 2026-08-10 (Données Québec CKAN) |
+| FED          | `active` | 2026-08-06 (Justice Canada XML)  |
 
 [src/features/app/guidance/monitoringCoverage.ts:51-79]()
 
@@ -508,11 +502,11 @@ Sources: [src/canonicalFacts.test.ts:82-131](), [scripts/check-canonical-facts.m
 
 ## Summary of CI Integration Points
 
-| Check | Runner | NPM command | What it guards |
-|---|---|---|---|
-| `canonicalFacts.test.ts` | Vitest | `npm test` (part of `npm run check`) | Template count, jurisdictions, pricing, billing ratio, beta state/capacity (3-way), law monitoring claim, retired emails |
-| `check-canonical-facts.mjs` | Node | `npm run check:facts` (part of `npm run check`) | Brand gold hex palette, Brand navy hex palette |
-| `monitoringCoverage.test.ts` | Vitest | `npm test` | Coverage array covers exactly ON/QC/FED, presentation tones, `noSupportedJurisdictionCovered` logic |
+| Check                        | Runner | NPM command                                     | What it guards                                                                                                           |
+| ---------------------------- | ------ | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `canonicalFacts.test.ts`     | Vitest | `npm test` (part of `npm run check`)            | Template count, jurisdictions, pricing, billing ratio, beta state/capacity (3-way), law monitoring claim, retired emails |
+| `check-canonical-facts.mjs`  | Node   | `npm run check:facts` (part of `npm run check`) | Brand gold hex palette, Brand navy hex palette                                                                           |
+| `monitoringCoverage.test.ts` | Vitest | `npm test`                                      | Coverage array covers exactly ON/QC/FED, presentation tones, `noSupportedJurisdictionCovered` logic                      |
 
 Sources: [src/canonicalFacts.test.ts:1-246](), [scripts/check-canonical-facts.mjs:1-182](), [src/features/app/guidance/monitoringCoverage.test.ts:1-100](), [docs/CANONICAL_FACTS.md:15-34]()
 
